@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "leaflet/dist/leaflet.css";
+
+html,
+body {
+  background-color: #050507;
+  color: #f4f4f5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.leaflet-container {
+  background-color: #0a0b0d;
+  font-family: inherit;
+}
+
+/* Monochrome CartoDB Dark Matter aesthetic via dark grayscale street tiles */
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(0.86) contrast(0.95) grayscale(100%);
+}
+
+.localpulse-marker-icon {
+  background: transparent;
+  border: none;
+}
+
+.leaflet-popup-pane {
+  z-index: 800 !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: #111216 !important;
+  opacity: 1 !important;
+  color: #f4f4f5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75) !important;
+  border-radius: 14px !important;
+}
+
+.leaflet-control-zoom a {
+  background-color: #111216 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #1c1d22 !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  color: #71717a !important;
+  background: rgba(5, 5, 7, 0.85) !important;
+  backdrop-filter: blur(6px);
+}
+
+.leaflet-control-attribution a {
+  color: #a1a1aa !important;
+}

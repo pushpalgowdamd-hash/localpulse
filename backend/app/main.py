@@ -1,0 +1,92 @@
+from contextlib import asynccontextmanager
+from apscheduler.schedulers.background import BackgroundScheduler
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from app.config import settings
+from app.database import SessionLocal, engine
+from app.ml.reliability import compute_shop_reliability
+from app.models import Shop
+from app.routers import (
+    admin,
+    analytics,
+    auth,
+    health,
+    products,
+    reports,
+    reservations,
+    shops,
+    whatsapp,
+)
+
+scheduler = BackgroundScheduler()
+
+
+def refresh_reliability_scores():
+    db = SessionLocal()
+    try:
+        for shop in db.query(Shop).all():
+            compute_shop_reliability(db, shop.id)
+        db.commit()
+    except Exception:
+        db.rollback()
+    finally:
+        db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Fail loudly if Supabase PostgreSQL or PostGIS is unreachable
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1;"))
+        postgis = conn.execute(
+            text("SELECT extversion FROM pg_extension WHERE extname = 'postgis';")
+        ).first()
+        if not postgis:
+            raise RuntimeError("PostGIS extension is not enabled on the Supabase database.")
+
+    if not scheduler.running:
+        scheduler.add_job(
+            refresh_reliability_scores,
+            "interval",
+            minutes=15,
+            id="ttl_reliability_refresh",
+            replace_existing=True,
+        )
+        scheduler.start()
+    yield
+    if scheduler.running:
+        scheduler.shutdown(wait=False)
+
+
+app = FastAPI(
+    title="LocalPulse API",
+    description="Local Business Promotion & Market Analytics Portal API (Supabase PostgreSQL + PostGIS)",
+    version="2.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list or ["http://localhost:3000"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+API_PREFIX = "/api/v1"
+app.include_router(health.router, prefix=API_PREFIX)
+app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(shops.router, prefix=API_PREFIX)
+app.include_router(products.router, prefix=API_PREFIX)
+app.include_router(reservations.router, prefix=API_PREFIX)
+app.include_router(reports.router, prefix=API_PREFIX)
+app.include_router(analytics.router, prefix=API_PREFIX)
+app.include_router(admin.router, prefix=API_PREFIX)
+app.include_router(whatsapp.router, prefix=API_PREFIX)
+
+
+@app.get("/health")
+def health_check():
+    return {"status": "ok", "service": "localpulse-api", "engine": "postgresql"}

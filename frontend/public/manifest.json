@@ -1,0 +1,10 @@
+{
+  "name": "LOCALPULSE — Hyperlocal Stock & Analytics",
+  "short_name": "LOCALPULSE",
+  "description": "Discover live local shop inventory, reserve via WhatsApp, and track hyperlocal demand.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#111111",
+  "icons": []
+}
