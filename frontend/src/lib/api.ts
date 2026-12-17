@@ -20,16 +20,19 @@ import type {
   WhatsappWebhookResponse,
 } from "./types";
 
+const RENDER_API_URL = "https://localpulse-i5ui.onrender.com/api/v1";
 const envUrl = (process.env.NEXT_PUBLIC_API_URL || "").trim();
-const hasValidOrigin =
+const isValidHttpUrl =
   envUrl.startsWith("http://") || envUrl.startsWith("https://");
 
 const RAW_API_BASE = (
-  hasValidOrigin
+  process.env.NODE_ENV === "development"
+    ? isValidHttpUrl
+      ? envUrl
+      : "http://localhost:8000/api/v1"
+    : envUrl.includes("onrender.com") && isValidHttpUrl
     ? envUrl
-    : process.env.NODE_ENV === "development"
-    ? "http://localhost:8000/api/v1"
-    : "https://localpulse-i5ui.onrender.com/api/v1"
+    : RENDER_API_URL
 ).replace(/\/+$/, "");
 
 const API_BASE = RAW_API_BASE.endsWith("/api/v1")
