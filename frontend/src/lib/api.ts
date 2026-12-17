@@ -20,9 +20,16 @@ import type {
   WhatsappWebhookResponse,
 } from "./types";
 
-const API_BASE =
+const RAW_API_BASE = (
   process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === "development" ? "http://localhost:8000/api/v1" : "");
+  (process.env.NODE_ENV === "development"
+    ? "http://localhost:8000/api/v1"
+    : "https://localpulse-i5ui.onrender.com/api/v1")
+).replace(/\/+$/, "");
+
+const API_BASE = RAW_API_BASE.endsWith("/api/v1")
+  ? RAW_API_BASE
+  : `${RAW_API_BASE}/api/v1`;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getStoredToken();
