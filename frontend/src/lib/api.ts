@@ -20,11 +20,16 @@ import type {
   WhatsappWebhookResponse,
 } from "./types";
 
+const envUrl = (process.env.NEXT_PUBLIC_API_URL || "").trim();
+const hasValidOrigin =
+  envUrl.startsWith("http://") || envUrl.startsWith("https://");
+
 const RAW_API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL ||
-  (process.env.NODE_ENV === "development"
+  hasValidOrigin
+    ? envUrl
+    : process.env.NODE_ENV === "development"
     ? "http://localhost:8000/api/v1"
-    : "https://localpulse-i5ui.onrender.com/api/v1")
+    : "https://localpulse-i5ui.onrender.com/api/v1"
 ).replace(/\/+$/, "");
 
 const API_BASE = RAW_API_BASE.endsWith("/api/v1")
@@ -48,7 +53,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    let detail = `Request failed (${res.status})`;
+    let detail = `Request failed (${res.status}) [${API_BASE}${path}]`;
     try {
       const data = await res.json();
       if (data?.detail) {
