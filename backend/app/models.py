@@ -13,7 +13,7 @@ from sqlalchemy import (
     String,
     Text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -59,6 +59,8 @@ class Shop(Base):
     reliability_score = Column(Float, nullable=False, default=85.0)
     profile_views = Column(Integer, nullable=False, default=0)
     is_verified = Column(Boolean, nullable=False, default=True)
+    photo_url = Column(Text, nullable=True)
+    photo_urls = Column(JSONB, nullable=True, default=list)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     vendor = relationship("User", back_populates="shops")
@@ -76,6 +78,8 @@ class Product(Base):
     name = Column(String(150), nullable=False)
     normalized_name = Column(String(150), nullable=False, index=True)
     category = Column(String(60), nullable=False)
+    brand = Column(String(100), nullable=True)
+    quantity = Column(Integer, nullable=True)
     mrp = Column(Numeric(10, 2), nullable=False)
     offer_price = Column(Numeric(10, 2), nullable=True)
     is_festival_special = Column(Boolean, nullable=False, default=False)
@@ -159,8 +163,28 @@ class WhatsappUpdateLog(Base):
         SAEnum("IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK", "UNCONFIRMED", name="stock_status_enum"),
         nullable=True,
     )
+    parser_source = Column(String(40), nullable=True)
     bot_reply = Column(Text, nullable=False)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     shop = relationship("Shop", back_populates="whatsapp_logs")
     matched_product = relationship("Product")
+
+
+class EmbeddingCache(Base):
+    __tablename__ = "embedding_cache"
+
+    text_key = Column(Text, primary_key=True)
+    model = Column(String(64), nullable=False, default="gemini-embedding-2")
+    embedding = Column(ARRAY(Float), nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+
+class VendorHintCache(Base):
+    __tablename__ = "vendor_hint_cache"
+
+    shop_id = Column(UUID(as_uuid=False), ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True)
+    fingerprint = Column(String(64), nullable=False)
+    hint_text = Column(Text, nullable=False)
+    source = Column(String(40), nullable=False, default="deterministic")
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

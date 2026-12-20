@@ -2,62 +2,144 @@
 @tailwind components;
 @tailwind utilities;
 
+@import "maplibre-gl/dist/maplibre-gl.css";
 @import "leaflet/dist/leaflet.css";
+
+:root {
+  --lp-sun: #ffcc29;
+  --lp-cream: #fff8eb;
+  --lp-white: #ffffff;
+  --lp-ink: #18132b;
+  --lp-royal: #2b50ec;
+  --lp-coral: #ff5a36;
+  --lp-emerald: #10b981;
+  --lp-pink: #ec4899;
+}
 
 html,
 body {
-  background-color: #050507;
-  color: #f4f4f5;
+  background-color: var(--lp-cream);
+  color: var(--lp-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.leaflet-container {
-  background-color: #0a0b0d;
-  font-family: inherit;
+@layer components {
+  .nb-card {
+    background-color: #ffffff;
+    border: 2px solid #18132b;
+    box-shadow: 4px 4px 0px #18132b;
+  }
+
+  .nb-card-sm {
+    background-color: #ffffff;
+    border: 2px solid #18132b;
+    box-shadow: 2px 2px 0px #18132b;
+  }
+
+  .nb-btn {
+    border: 2px solid #18132b;
+    box-shadow: 3px 3px 0px #18132b;
+    transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+  }
+
+  .nb-btn:hover:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0px #18132b;
+  }
+
+  .nb-btn:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: 0px 0px 0px #18132b;
+  }
+
+  .nb-input {
+    background-color: #ffffff;
+    border: 2px solid #18132b;
+    color: #18132b;
+  }
+
+  /* Tighter, high-trust dashboard tokens for /auth, /vendor, /analytics, /admin */
+  .lp-panel {
+    background-color: #ffffff;
+    border: 1.5px solid #18132b;
+    box-shadow: 2px 2px 0px #18132b;
+  }
+
+  .lp-btn {
+    border: 1.5px solid #18132b;
+    box-shadow: 2px 2px 0px #18132b;
+    transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+  }
+
+  .lp-btn:hover:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0px #18132b;
+  }
+
+  .lp-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0px 0px 0px #18132b;
+  }
+
+  .lp-input {
+    background-color: #ffffff;
+    border: 1.5px solid #18132b;
+    color: #18132b;
+  }
+
+  .lp-input:focus {
+    outline: none;
+    border-color: #2b50ec;
+    box-shadow: 0 0 0 2px rgba(43, 80, 236, 0.16);
+  }
 }
 
-/* Monochrome CartoDB Dark Matter aesthetic via dark grayscale street tiles */
-.leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(0.86) contrast(0.95) grayscale(100%);
+.nb-input:focus {
+  outline: none;
+  box-shadow: 3px 3px 0px #18132b;
 }
 
-.localpulse-marker-icon {
-  background: transparent;
-  border: none;
+/* MapLibre warm Neo-Brutalist styling */
+.maplibregl-canvas {
+  outline: none;
 }
 
-.leaflet-popup-pane {
-  z-index: 800 !important;
+.maplibregl-ctrl-group {
+  border: 2px solid #18132b !important;
+  box-shadow: 2px 2px 0px #18132b !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
 }
 
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background-color: #111216 !important;
-  opacity: 1 !important;
-  color: #f4f4f5 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75) !important;
-  border-radius: 14px !important;
+.maplibregl-ctrl-group button {
+  background-color: #ffffff !important;
+  color: #18132b !important;
+  border-bottom: 1.5px solid #18132b !important;
 }
 
-.leaflet-control-zoom a {
-  background-color: #111216 !important;
-  color: #f4f4f5 !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+.maplibregl-ctrl-group button:last-child {
+  border-bottom: none !important;
 }
 
-.leaflet-control-zoom a:hover {
-  background-color: #1c1d22 !important;
+.maplibregl-ctrl-group button:hover {
+  background-color: #ffcc29 !important;
 }
 
-.leaflet-control-attribution {
+.maplibregl-ctrl-attrib {
   font-size: 10px !important;
-  color: #71717a !important;
-  background: rgba(5, 5, 7, 0.85) !important;
-  backdrop-filter: blur(6px);
+  background: rgba(255, 248, 235, 0.9) !important;
+  border-top: 1.5px solid #18132b;
+  border-left: 1.5px solid #18132b;
+  color: #18132b !important;
 }
 
-.leaflet-control-attribution a {
-  color: #a1a1aa !important;
+/* Hide scrollbars cleanly for horizontal discover carousel */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

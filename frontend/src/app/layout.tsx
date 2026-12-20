@@ -1,21 +1,28 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Navbar } from "@/components/Navbar";
 import { PageTransition } from "@/components/PageTransition";
-import { StarfieldBackground } from "@/components/StarfieldBackground";
 
-const inter = Inter({
+const displayFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  variable: "--font-inter",
+  weight: ["600", "700", "800"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const bodyFont = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "LOCALPULSE — Chapparakallu Live Stock & Market Analytics",
+  title: "localpulse. — Your Street, In Stock",
   description:
-    "Live neighborhood inventory discovery, WhatsApp pickup reservations, and hyperlocal demand intelligence.",
+    "Discover live stock at nearby local shops, see real distances, and reserve items for 15-minute pickup on WhatsApp.",
   manifest: "/manifest.json",
 };
 
@@ -25,13 +32,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} dark`}>
-      <body className="min-h-screen bg-[#050507] text-[#F4F4F5] font-sans antialiased selection:bg-[#F4F4F5] selection:text-[#050507]">
-        <StarfieldBackground />
+    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
+      <body className="min-h-screen bg-[#FFF8EB] text-[#18132B] font-sans antialiased selection:bg-[#FFCC29] selection:text-[#18132B]">
         <Providers>
-          <div className="relative z-10 min-h-screen flex flex-col">
+          <div className="min-h-screen flex flex-col">
             <Navbar />
-            <main className="relative flex-1">
+            <main className="flex-1">
               <PageTransition>{children}</PageTransition>
             </main>
           </div>

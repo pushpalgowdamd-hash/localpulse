@@ -2,21 +2,32 @@
 
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "framer-motion";
-import { BarChart3, Check, MessageSquare, Plus, Send, Store, X } from "lucide-react";
+import {
+  BarChart3,
+  Check,
+  MessageSquare,
+  Plus,
+  Send,
+  Store,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { StockIndicator } from "@/components/StockIndicator";
 import { VendorProductRow } from "@/components/VendorProductRow";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
-import type { CreateProductPayload, ShopDetail, WhatsappWebhookResponse } from "@/lib/types";
+import type {
+  CreateProductPayload,
+  ShopDetail,
+  WhatsappWebhookResponse,
+} from "@/lib/types";
 
 const QUICK_CHIPS = [
   "curd, 2 packets left",
+  "Amul butter out",
+  "haalu restocked 10",
   "samosa out",
-  "jalebi in",
-  "haalu out",
 ];
 
 function VendorConsoleContent() {
@@ -33,6 +44,7 @@ function VendorConsoleContent() {
 
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("Dairy");
+  const [newBrand, setNewBrand] = useState("");
   const [newMrp, setNewMrp] = useState("");
   const [newOfferPrice, setNewOfferPrice] = useState("");
   const [newIsFestival, setNewIsFestival] = useState(false);
@@ -76,27 +88,22 @@ function VendorConsoleContent() {
         "vendor-shop-detail",
         shopId,
       ]);
-
       if (previous) {
-        queryClient.setQueryData<ShopDetail>(
-          ["vendor-shop-detail", shopId],
-          {
-            ...previous,
-            products: previous.products.map((p) =>
-              p.id === productId
-                ? {
-                    ...p,
-                    stock_status: status,
-                    effective_status: status,
-                    minutes_since_update: 0,
-                    last_updated_at: new Date().toISOString(),
-                  }
-                : p
-            ),
-          }
-        );
+        queryClient.setQueryData<ShopDetail>(["vendor-shop-detail", shopId], {
+          ...previous,
+          products: previous.products.map((p) =>
+            p.id === productId
+              ? {
+                  ...p,
+                  stock_status: status,
+                  effective_status: status,
+                  minutes_since_update: 0,
+                  last_updated_at: new Date().toISOString(),
+                }
+              : p
+          ),
+        });
       }
-
       return { previous };
     },
     onError: (err, _vars, context) => {
@@ -117,7 +124,7 @@ function VendorConsoleContent() {
       queryClient.invalidateQueries({ queryKey: ["vendor-shop-detail", shopId] });
       queryClient.invalidateQueries({ queryKey: ["nearby-shops"] });
       showToast(
-        `Confirmed ${res.confirmed_count} active products. Reliability: ${res.reliability_score.toFixed(1)}`
+        `Confirmed ${res.confirmed_count} products. Reliability: ${res.reliability_score.toFixed(1)}`
       );
     },
   });
@@ -129,6 +136,7 @@ function VendorConsoleContent() {
       queryClient.invalidateQueries({ queryKey: ["nearby-shops"] });
       setShowAddModal(false);
       setNewName("");
+      setNewBrand("");
       setNewMrp("");
       setNewOfferPrice("");
       setNewIsFestival(false);
@@ -149,9 +157,7 @@ function VendorConsoleContent() {
       queryClient.invalidateQueries({ queryKey: ["vendor-shop-detail", shopId] });
       queryClient.invalidateQueries({ queryKey: ["whatsapp-logs", shopId] });
       queryClient.invalidateQueries({ queryKey: ["nearby-shops"] });
-      if (res.matched) {
-        showToast(res.bot_reply);
-      }
+      if (res.matched) showToast(res.bot_reply);
     },
   });
 
@@ -160,10 +166,10 @@ function VendorConsoleContent() {
     const mrpVal = parseFloat(newMrp);
     const offerVal = newOfferPrice.trim() ? parseFloat(newOfferPrice) : null;
     if (!newName.trim() || Number.isNaN(mrpVal) || mrpVal <= 0) return;
-
     createProductMutation.mutate({
       name: newName.trim(),
       category: newCategory,
+      brand: newBrand.trim() || null,
       mrp: mrpVal,
       offer_price: offerVal,
       is_festival_special: newIsFestival,
@@ -171,6 +177,28 @@ function VendorConsoleContent() {
       ttl_hours: newTtl,
     });
   };
+
+  if (!shopId) {
+    return (
+      <div className="min-h-[calc(100vh-72px)] bg-[#FFF8EB] px-4 py-12">
+        <div className="max-w-3xl mx-auto lp-panel rounded-2xl p-8 text-center">
+          <Store className="w-8 h-8 text-[#18132B] mx-auto" strokeWidth={2} />
+          <h1 className="font-display text-[22px] font-extrabold text-[#18132B] mt-3">
+            No shop linked to your vendor account yet
+          </h1>
+          <p className="text-[14px] text-[#18132B]/70 mt-1">
+            Complete the 3-step shop onboarding to manage live stock and analytics.
+          </p>
+          <Link
+            href="/vendor/register"
+            className="lp-btn mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2B50EC] text-white text-[13px] font-bold"
+          >
+            Register your shop
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const products = shopDetail?.products || [];
   const counts = {
@@ -180,435 +208,414 @@ function VendorConsoleContent() {
     unconfirmed: products.filter((p) => p.effective_status === "UNCONFIRMED").length,
   };
 
-  if (detailError) {
-    return (
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-12">
-        <p className="text-[11px] uppercase tracking-[0.1em] text-rose-300">
-          Error Loading Shop
-        </p>
-        <p className="text-[14px] text-[#F4F4F5] mt-2">
-          {(detailErrObj as Error).message}
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-[calc(100vh-62px)]">
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
-        {/* Scoped Vendor Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6"
-        >
+    <div className="min-h-[calc(100vh-72px)] bg-[#FFF8EB] text-[#18132B]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-              Vendor 1-Tap Stock Console · Scoped Session
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#2B50EC]">
+              Vendor Stock Console
             </p>
-            <div className="mt-2 flex items-center gap-3 flex-wrap">
-              <div className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#111216]/80 border border-white/[0.10] text-[15px] font-semibold tracking-[-0.02em] text-[#F4F4F5]">
-                <Store className="w-4 h-4 text-emerald-300" strokeWidth={1.6} />
-                <span>
-                  {shopDetail
-                    ? `${shopDetail.name} (${shopDetail.owner_name})`
-                    : "Loading Shop..."}
+            <div className="flex items-center gap-3 flex-wrap mt-1">
+              <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.02em] text-[#18132B]">
+                {shopDetail ? shopDetail.name : "Loading shop..."}
+              </h1>
+              {shopDetail && (
+                <span className="px-2.5 py-0.5 rounded-md bg-white border-[1.5px] border-[#18132B] text-[11px] font-bold text-[#18132B]">
+                  {shopDetail.is_verified ? "Verified" : "Pending Approval"}
                 </span>
-              </div>
-
-              <Link
-                href="/vendor/analytics"
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-white/[0.10] bg-[#111216]/80 text-[12px] font-medium text-[#F4F4F5] hover:border-white/[0.22] transition-colors"
-              >
-                <BarChart3 className="w-3.5 h-3.5 text-emerald-300" strokeWidth={1.6} />
-                Market Analytics
-              </Link>
+              )}
             </div>
+            {shopDetail && (
+              <p className="text-[13px] font-medium text-[#18132B]/65 mt-0.5">
+                Owner: {shopDetail.owner_name} · {shopDetail.category} · Reliability{" "}
+                <span className="font-bold text-[#18132B] tabular-nums">
+                  {shopDetail.reliability_score.toFixed(1)}/100
+                </span>
+              </p>
+            )}
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
-            <motion.button
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <Link
+              href="/analytics"
+              className="lp-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-white text-[13px] font-bold text-[#18132B] hover:bg-[#FFCC29]"
+            >
+              <BarChart3 className="w-4 h-4" strokeWidth={2.1} />
+              Analytics
+            </Link>
+            <button
               type="button"
-              whileTap={{ scale: 0.96 }}
-              disabled={!shopId}
               onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-1.5 h-11 px-5 rounded-full border border-white/[0.10] bg-[#111216]/80 text-[13px] font-medium text-[#F4F4F5] hover:border-white/[0.22] transition-colors disabled:opacity-50"
+              className="lp-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-white text-[13px] font-bold text-[#18132B] hover:bg-[#FFCC29]"
             >
-              <Plus className="w-4 h-4" strokeWidth={1.6} />
-              Add Item / Offer
-            </motion.button>
-
-            <motion.button
+              <Plus className="w-4 h-4" strokeWidth={2.3} />
+              Add Item
+            </button>
+            <button
               type="button"
-              whileTap={{ scale: 0.96 }}
-              disabled={!shopId || confirmAllMutation.isPending}
+              disabled={confirmAllMutation.isPending}
               onClick={() => confirmAllMutation.mutate()}
-              className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#F4F4F5] text-[#050507] text-[13px] font-semibold hover:bg-white transition-colors disabled:opacity-50"
+              className="lp-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#10B981] text-[#18132B] text-[13px] font-bold hover:bg-[#18132B] hover:text-white disabled:opacity-50"
             >
-              <Check className="w-4 h-4 text-emerald-600" strokeWidth={2} />
-              {confirmAllMutation.isPending ? "Confirming..." : "Confirm All Stock"}
-            </motion.button>
-          </div>
-        </motion.div>
-
-        {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-5 rounded-2xl border border-white/[0.08] divide-y md:divide-y-0 md:divide-x divide-white/[0.08] bg-[#111216]/80 backdrop-blur-xl overflow-hidden">
-          <div className="p-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-emerald-300 whitespace-nowrap">
-              In Stock
-            </p>
-            <p className="text-[24px] font-semibold tracking-[-0.02em] text-[#F4F4F5] tabular-nums mt-1">
-              {counts.inStock}
-            </p>
-          </div>
-          <div className="p-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-amber-300 whitespace-nowrap">
-              Low Stock
-            </p>
-            <p className="text-[24px] font-semibold tracking-[-0.02em] text-[#F4F4F5] tabular-nums mt-1">
-              {counts.lowStock}
-            </p>
-          </div>
-          <div className="p-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-rose-300 whitespace-nowrap">
-              Out of Stock
-            </p>
-            <p className="text-[24px] font-semibold tracking-[-0.02em] text-[#F4F4F5] tabular-nums mt-1">
-              {counts.outOfStock}
-            </p>
-          </div>
-          <div className="p-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-zinc-300 whitespace-nowrap">
-              Unconfirmed
-            </p>
-            <p className="text-[24px] font-semibold tracking-[-0.02em] text-[#F4F4F5] tabular-nums mt-1">
-              {counts.unconfirmed}
-            </p>
-          </div>
-          <div className="p-4 col-span-2 md:col-span-1">
-            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA] whitespace-nowrap">
-              Reliability
-            </p>
-            <p className="text-[24px] font-semibold tracking-[-0.02em] text-[#F4F4F5] tabular-nums mt-1">
-              {shopDetail ? shopDetail.reliability_score.toFixed(1) : "—"}
-            </p>
+              <Check className="w-4 h-4" strokeWidth={2.5} />
+              {confirmAllMutation.isPending ? "Confirming..." : "Confirm All"}
+            </button>
           </div>
         </div>
 
-        {/* WhatsApp Quick Update Chat Console */}
-        <section className="mt-6 rounded-2xl border border-white/[0.08] bg-[#111216]/80 backdrop-blur-xl overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#0A0B0D]/90 flex items-center justify-between gap-2">
+        {detailError && (
+          <div className="mb-5 lp-panel rounded-xl p-4 bg-[#FEE2E2] text-[13px] font-bold text-[#B91C1C]">
+            {(detailErrObj as Error).message}
+          </div>
+        )}
+
+        {/* Top Bar: WhatsApp Quick Update */}
+        <section className="lp-panel rounded-xl overflow-hidden mb-6">
+          <div className="px-5 py-3 bg-[#FFF8EB] border-b-[1.5px] border-[#18132B] flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-emerald-400" strokeWidth={1.6} />
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#F4F4F5]">
+              <MessageSquare className="w-4 h-4 text-[#10B981]" strokeWidth={2.2} />
+              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#18132B]">
                 WhatsApp Quick Update
               </span>
             </div>
-            <span className="text-[11px] text-[#71717A]">
-              Live Webhook · RapidFuzz + Quantity Parser
+            <span className="text-[11px] font-semibold text-[#18132B]/60">
+              Multilingual Parser · Gemini 3.5 Flash Lite → OpenRouter → RapidFuzz
             </span>
           </div>
 
-          <div className="p-5 space-y-4">
+          <div className="p-4 sm:p-5 space-y-3">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (waMessage.trim() && shopId) {
-                  webhookMutation.mutate(waMessage.trim());
-                }
+                if (waMessage.trim()) webhookMutation.mutate(waMessage.trim());
               }}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+              className="flex flex-col sm:flex-row gap-2.5"
             >
               <input
                 type="text"
                 value={waMessage}
                 onChange={(e) => setWaMessage(e.target.value)}
-                placeholder='Send stock update (e.g. "curd, 2 packets left", "haalu out")'
-                aria-label="WhatsApp quick update message"
-                className="flex-1 h-11 px-4 rounded-full bg-[#0A0B0D]/90 border border-white/[0.10] text-[13px] text-[#F4F4F5] placeholder:text-[#71717A] focus:border-white/30 focus:outline-none"
+                placeholder='Type any stock update (e.g. "curd, 2 packets left", "haalu out", "Amul butter 10")'
+                className="lp-input flex-1 h-10 px-3.5 rounded-lg text-[13px] font-medium"
               />
-              <motion.button
+              <button
                 type="submit"
-                whileTap={{ scale: 0.96 }}
-                disabled={!waMessage.trim() || !shopId || webhookMutation.isPending}
-                className="h-11 px-5 rounded-full bg-emerald-500 text-[#050507] text-[12px] font-semibold hover:bg-emerald-400 transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-40"
+                disabled={!waMessage.trim() || webhookMutation.isPending}
+                className="lp-btn h-10 px-4 rounded-lg bg-[#2B50EC] text-white text-[13px] font-bold hover:bg-[#18132B] inline-flex items-center justify-center gap-1.5 disabled:opacity-40 whitespace-nowrap"
               >
-                <Send className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <Send className="w-3.5 h-3.5" strokeWidth={2.2} />
                 {webhookMutation.isPending ? "Parsing..." : "Send Update"}
-              </motion.button>
+              </button>
             </form>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] uppercase tracking-[0.08em] text-[#71717A]">
-                Try:
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#18132B]/55 mr-1">
+                Examples:
               </span>
               {QUICK_CHIPS.map((chip) => (
-                <motion.button
+                <button
                   key={chip}
                   type="button"
-                  whileTap={{ scale: 0.96 }}
                   onClick={() => setWaMessage(chip)}
-                  className="px-3 py-1 rounded-full border border-white/[0.10] bg-[#0A0B0D]/90 text-[11px] text-[#A1A1AA] hover:border-white/[0.22] hover:text-[#F4F4F5] transition-colors"
+                  className="px-2.5 py-1 rounded-md border border-[#18132B]/35 bg-[#FFF8EB] text-[11px] font-semibold text-[#18132B] hover:border-[#18132B] hover:bg-[#FFCC29]/50"
                 >
                   {chip}
-                </motion.button>
+                </button>
               ))}
             </div>
 
-            <AnimatePresence>
-              {lastWebhookReply && (
-                <motion.div
-                  key={lastWebhookReply.bot_reply}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2 }}
-                  className="p-3.5 rounded-xl bg-[#0A0B0D]/90 border border-emerald-500/25 text-[13px] text-[#F4F4F5] flex flex-wrap items-center justify-between gap-2"
-                >
-                  <span>
-                    <strong className="font-medium text-emerald-300 mr-1.5">Bot:</strong>
-                    {lastWebhookReply.bot_reply}
+            {lastWebhookReply && (
+              <div className="p-3 rounded-lg bg-[#D1FAE5] border-[1.5px] border-[#18132B] text-[12px] font-semibold text-[#18132B] flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong className="font-bold mr-1">Bot:</strong>
+                  {lastWebhookReply.bot_reply}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white border border-[#18132B]/40 text-[#18132B]/75">
+                    {lastWebhookReply.parser_source || "rapidfuzz"}
                   </span>
                   {lastWebhookReply.parsed_status && (
                     <StockIndicator status={lastWebhookReply.parsed_status} compact />
                   )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Compact Live Feed of whatsapp_update_logs */}
-            <div className="pt-3 border-t border-white/[0.08]">
-              <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA] mb-2">
-                Recent WhatsApp Webhook Logs
-              </p>
-              {logsLoading ? (
-                <p className="text-[12px] text-[#71717A]">Loading logs...</p>
-              ) : waLogs.length === 0 ? (
-                <p className="text-[12px] text-[#71717A]">
-                  No WhatsApp stock updates recorded for this shop yet.
-                </p>
-              ) : (
-                <div className="divide-y divide-white/[0.06] rounded-xl border border-white/[0.08] bg-[#0A0B0D]/70 overflow-hidden">
-                  {waLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-medium text-[#F4F4F5]">
-                          &ldquo;{log.raw_message}&rdquo;
-                        </span>
-                        <span className="text-[#A1A1AA] ml-2">
-                          &rarr; {log.bot_reply}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                        {log.parsed_status && (
-                          <StockIndicator status={log.parsed_status} compact />
-                        )}
-                        <span className="text-[11px] text-[#71717A]">
-                          {new Date(log.created_at).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Product Rows */}
-        <div className="mt-6 rounded-2xl border border-white/[0.08] bg-[#111216]/80 backdrop-blur-xl divide-y divide-white/[0.08] overflow-hidden">
-          {detailLoading ? (
-            <div className="p-8 text-[13px] text-[#A1A1AA]">
-              Loading live inventory from Supabase...
-            </div>
-          ) : products.length === 0 ? (
-            <div className="p-8 text-[13px] text-[#A1A1AA]">
-              No products in this shop yet. Add your first item above.
+        {/* Compact Status KPI Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+          <div className="lp-panel rounded-xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#047857]">
+              In Stock
+            </p>
+            <p className="font-display text-[26px] font-extrabold text-[#18132B] tabular-nums mt-0.5">
+              {counts.inStock}
+            </p>
+          </div>
+          <div className="lp-panel rounded-xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#92400E]">
+              Low Stock
+            </p>
+            <p className="font-display text-[26px] font-extrabold text-[#18132B] tabular-nums mt-0.5">
+              {counts.lowStock}
+            </p>
+          </div>
+          <div className="lp-panel rounded-xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#B91C1C]">
+              Out of Stock
+            </p>
+            <p className="font-display text-[26px] font-extrabold text-[#18132B] tabular-nums mt-0.5">
+              {counts.outOfStock}
+            </p>
+          </div>
+          <div className="lp-panel rounded-xl p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/60">
+              Unconfirmed
+            </p>
+            <p className="font-display text-[26px] font-extrabold text-[#18132B] tabular-nums mt-0.5">
+              {counts.unconfirmed}
+            </p>
+          </div>
+        </div>
+
+        {/* Inventory Rows */}
+        <section className="lp-panel rounded-xl overflow-hidden">
+          <div className="px-5 py-3 bg-[#FFF8EB] border-b-[1.5px] border-[#18132B] flex items-center justify-between">
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#18132B]">
+              Catalog Inventory ({products.length} items)
+            </h2>
+            <span className="text-[11px] font-semibold text-[#18132B]/55">
+              One-tap status updates
+            </span>
+          </div>
+
+          <div className="divide-y divide-[#18132B]/15">
+            {detailLoading ? (
+              <div className="p-8 text-[13px] font-semibold text-[#18132B]/60">
+                Loading live inventory...
+              </div>
+            ) : products.length === 0 ? (
+              <div className="p-8 text-[13px] font-semibold text-[#18132B]/60">
+                No products listed yet. Click &ldquo;Add Item&rdquo; to publish your first product.
+              </div>
+            ) : (
+              products.map((prod) => (
+                <VendorProductRow
+                  key={prod.id}
+                  product={prod}
+                  onToggleStatus={(productId, status) =>
+                    toggleMutation.mutate({ productId, status })
+                  }
+                />
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* Recent WhatsApp Logs */}
+        <section className="mt-6 lp-panel rounded-xl overflow-hidden">
+          <div className="px-5 py-3 bg-[#FFF8EB] border-b-[1.5px] border-[#18132B]">
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#18132B]">
+              Recent WhatsApp Update Log
+            </h2>
+          </div>
+          {logsLoading ? (
+            <div className="p-5 text-[12px] text-[#18132B]/60">Loading logs...</div>
+          ) : waLogs.length === 0 ? (
+            <div className="p-5 text-[12px] text-[#18132B]/60">
+              No WhatsApp updates recorded for this shop yet.
             </div>
           ) : (
-            products.map((prod) => (
-              <VendorProductRow
-                key={prod.id}
-                product={prod}
-                onToggleStatus={(productId, status) =>
-                  toggleMutation.mutate({ productId, status })
-                }
-              />
-            ))
+            <div className="divide-y divide-[#18132B]/10">
+              {waLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]"
+                >
+                  <div className="min-w-0">
+                    <span className="font-bold text-[#18132B]">
+                      &ldquo;{log.raw_message}&rdquo;
+                    </span>
+                    <span className="text-[#18132B]/65 ml-2">
+                      &rarr; {log.bot_reply}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                    {log.parser_source && (
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#FFF8EB] border border-[#18132B]/30 text-[#18132B]/70">
+                        {log.parser_source}
+                      </span>
+                    )}
+                    {log.parsed_status && (
+                      <StockIndicator status={log.parsed_status} compact />
+                    )}
+                    <span className="text-[11px] text-[#18132B]/55">
+                      {new Date(log.created_at).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* Toast Notification */}
-      <AnimatePresence>
-        {toast && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.96 }}
-            className="fixed bottom-6 right-6 z-50 bg-[#F4F4F5] text-[#050507] px-5 py-3 rounded-full text-[13px] font-semibold shadow-xl tabular-nums"
-          >
-            {toast}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Toast */}
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#18132B] text-white border-[1.5px] border-[#18132B] shadow-[3px_3px_0px_#FFCC29] px-4 py-2.5 rounded-lg text-[13px] font-bold">
+          {toast}
+        </div>
+      )}
 
-      {/* Add Product / Festival Offer Modal */}
-      <AnimatePresence>
-        {showAddModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="rounded-2xl bg-[#111216] border border-white/[0.14] w-full max-w-md p-6 sm:p-8 shadow-2xl"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-emerald-300">
-                    Catalog Addition
-                  </p>
-                  <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F4F4F5] mt-1">
-                    Add Product or Offer
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="p-1 text-[#A1A1AA] hover:text-[#F4F4F5]"
-                  aria-label="Close modal"
-                >
-                  <X className="w-5 h-5" strokeWidth={1.6} />
-                </button>
+      {/* Add Product Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 bg-[#18132B]/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="lp-panel rounded-2xl bg-white w-full max-w-md p-6">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#2B50EC]">
+                  Catalog Addition
+                </p>
+                <h2 className="font-display text-[20px] font-extrabold text-[#18132B] mt-0.5">
+                  Add Product or Offer
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="p-1 rounded-lg border-[1.5px] border-[#18132B] hover:bg-[#FFCC29]"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" strokeWidth={2.2} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateProduct} className="mt-5 space-y-3.5">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Amul Butter 100g"
+                  className="lp-input mt-1 w-full h-10 px-3 rounded-lg text-[13px] font-semibold"
+                  required
+                />
               </div>
 
-              <form onSubmit={handleCreateProduct} className="mt-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                    Product Name
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    Category
+                  </label>
+                  <select
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="lp-input mt-1 w-full h-10 px-3 rounded-lg text-[13px] font-semibold"
+                  >
+                    <option value="Dairy">Dairy</option>
+                    <option value="Bakery">Bakery</option>
+                    <option value="Kirana">Kirana</option>
+                    <option value="Vegetables">Vegetables</option>
+                    <option value="Sweets">Sweets</option>
+                    <option value="Chats & Snacks">Chats &amp; Snacks</option>
+                    <option value="Fancy & General">Fancy &amp; General</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    Brand (Optional)
                   </label>
                   <input
                     type="text"
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    placeholder="e.g. Brown Bread 400g"
-                    className="mt-1.5 w-full h-11 px-3.5 rounded-xl bg-[#0A0B0D]/90 border border-white/[0.10] text-[14px] text-[#F4F4F5] placeholder:text-[#71717A] focus:border-white/30 focus:outline-none"
+                    value={newBrand}
+                    onChange={(e) => setNewBrand(e.target.value)}
+                    placeholder="e.g. Amul"
+                    className="lp-input mt-1 w-full h-10 px-3 rounded-lg text-[13px] font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    MRP (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min={1}
+                    value={newMrp}
+                    onChange={(e) => setNewMrp(e.target.value)}
+                    className="lp-input mt-1 w-full h-10 px-3 rounded-lg text-[13px] font-semibold tabular-nums"
                     required
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                      Category
-                    </label>
-                    <select
-                      value={newCategory}
-                      onChange={(e) => setNewCategory(e.target.value)}
-                      className="mt-1.5 w-full h-11 px-3 rounded-xl bg-[#0A0B0D]/90 border border-white/[0.10] text-[14px] text-[#F4F4F5] focus:border-white/30 focus:outline-none"
-                    >
-                      <option value="Dairy">Dairy</option>
-                      <option value="Bakery">Bakery</option>
-                      <option value="Kirana">Kirana</option>
-                      <option value="Vegetables">Vegetables</option>
-                      <option value="Sweets">Sweets</option>
-                      <option value="Chats & Snacks">Chats &amp; Snacks</option>
-                      <option value="Fancy & General">Fancy &amp; General</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                      TTL Window (Hours)
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={168}
-                      value={newTtl}
-                      onChange={(e) => setNewTtl(Number(e.target.value) || 24)}
-                      className="mt-1.5 w-full h-11 px-3.5 rounded-xl bg-[#0A0B0D]/90 border border-white/[0.10] text-[14px] text-[#F4F4F5] tabular-nums focus:border-white/30 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                      MRP (₹)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min={1}
-                      value={newMrp}
-                      onChange={(e) => setNewMrp(e.target.value)}
-                      placeholder="50"
-                      className="mt-1.5 w-full h-11 px-3.5 rounded-xl bg-[#0A0B0D]/90 border border-white/[0.10] text-[14px] text-[#F4F4F5] placeholder:text-[#71717A] tabular-nums focus:border-white/30 focus:outline-none"
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                      Offer Price (Optional)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min={1}
-                      value={newOfferPrice}
-                      onChange={(e) => setNewOfferPrice(e.target.value)}
-                      placeholder="45"
-                      className="mt-1.5 w-full h-11 px-3.5 rounded-xl bg-[#0A0B0D]/90 border border-white/[0.10] text-[14px] text-[#F4F4F5] placeholder:text-[#71717A] tabular-nums focus:border-white/30 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <label className="flex items-center gap-2.5 p-3 rounded-xl bg-[#0A0B0D]/90 border border-white/[0.10] cursor-pointer">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    Offer (₹)
+                  </label>
                   <input
-                    type="checkbox"
-                    checked={newIsFestival}
-                    onChange={(e) => setNewIsFestival(e.target.checked)}
-                    className="accent-amber-400"
+                    type="number"
+                    step="0.01"
+                    min={1}
+                    value={newOfferPrice}
+                    onChange={(e) => setNewOfferPrice(e.target.value)}
+                    className="lp-input mt-1 w-full h-10 px-3 rounded-lg text-[13px] font-semibold tabular-nums"
                   />
-                  <span className="text-[13px] text-[#F4F4F5]">
-                    Mark as Festival Special Offer
-                  </span>
-                </label>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    TTL (hrs)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={168}
+                    value={newTtl}
+                    onChange={(e) => setNewTtl(Number(e.target.value) || 24)}
+                    className="lp-input mt-1 w-full h-10 px-3 rounded-lg text-[13px] font-semibold tabular-nums"
+                  />
+                </div>
+              </div>
 
-                {createProductMutation.isError && (
-                  <p className="text-[12px] text-rose-300">
-                    {(createProductMutation.error as Error).message}
-                  </p>
-                )}
+              <label className="flex items-center gap-2 p-3 rounded-lg bg-[#FFF8EB] border-[1.5px] border-[#18132B] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newIsFestival}
+                  onChange={(e) => setNewIsFestival(e.target.checked)}
+                  className="accent-[#FFCC29]"
+                />
+                <span className="text-[13px] font-bold text-[#18132B]">
+                  Mark as Festival Offer
+                </span>
+              </label>
 
-                <motion.button
-                  type="submit"
-                  whileTap={{ scale: 0.96 }}
-                  disabled={createProductMutation.isPending}
-                  className="w-full py-3 rounded-full bg-[#F4F4F5] text-[#050507] text-[13px] font-semibold hover:bg-white transition-colors disabled:opacity-50"
-                >
-                  {createProductMutation.isPending ? "Saving..." : "Add to Live Catalog"}
-                </motion.button>
-              </form>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              {createProductMutation.isError && (
+                <p className="text-[12px] font-bold text-[#B91C1C]">
+                  {(createProductMutation.error as Error).message}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={createProductMutation.isPending}
+                className="lp-btn w-full py-2.5 rounded-lg bg-[#18132B] text-white text-[13px] font-bold hover:bg-[#10B981] hover:text-[#18132B] disabled:opacity-50"
+              >
+                {createProductMutation.isPending ? "Saving..." : "Add to Catalog"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

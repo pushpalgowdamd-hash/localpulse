@@ -1,11 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+import re
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 
+from app.auth import create_access_token
 from app.database import get_db
-from app.ml.search_engine import match_products, normalize_text
-from app.models import Product, SearchLog, Shop
-from app.schemas import ProductOut, ShopDetailOut, ShopSummaryOut
+from app.ml.search_engine import hybrid_match_products, normalize_text
+from app.models import Product, SearchLog, Shop, User
+from app.schemas import (
+    ProductOut,
+    ShopDetailOut,
+    ShopRegisterRequest,
+    ShopRegisterResponse,
+    ShopSummaryOut,
+    UserOut,
+)
 from app.services.ttl_service import (
     compute_effective_status,
     compute_minutes_since_update,
@@ -31,6 +40,8 @@ def serialize_product(product: Product, match_score: float | None = None) -> Pro
         name=product.name,
         normalized_name=product.normalized_name,
         category=product.category,
+        brand=getattr(product, "brand", None),
+        quantity=getattr(product, "quantity", None),
         mrp=float(product.mrp),
         offer_price=float(product.offer_price) if product.offer_price is not None else None,
         is_festival_special=bool(product.is_festival_special),
@@ -43,6 +54,19 @@ def serialize_product(product: Product, match_score: float | None = None) -> Pro
     )
 
 
+def _extract_photo_urls(shop: Shop) -> list[str]:
+    urls: list[str] = []
+    raw_list = getattr(shop, "photo_urls", None) or []
+    if isinstance(raw_list, list):
+        for item in raw_list:
+            if isinstance(item, str) and item.strip():
+                urls.append(item.strip())
+    single = getattr(shop, "photo_url", None)
+    if isinstance(single, str) and single.strip() and single.strip() not in urls:
+        urls.insert(0, single.strip())
+    return urls
+
+
 def pick_primary_status(products: list[ProductOut]) -> str:
     if not products:
         return "UNCONFIRMED"
@@ -53,18 +77,15 @@ def pick_primary_status(products: list[ProductOut]) -> str:
     return sorted_statuses[0]
 
 
-@router.get("/nearby", response_model=list[ShopSummaryOut])
-def get_nearby_shops(
-    lat: float = Query(default=13.2793),
-    lng: float = Query(default=77.6257),
-    radius_km: float = Query(default=5.0, ge=0.1, le=50.0),
-    q: str = Query(default=""),
-    category: str | None = Query(default=None),
-    offers_only: bool = Query(default=False),
-    db: Session = Depends(get_db),
-):
-    # Live PostGIS spatial query using ST_DWithin & ST_Distance on geography(Point, 4326)
-    postgis_rows = db.execute(
+def _normalize_phone(raw: str) -> str:
+    digits = re.sub(r"\D", "", raw or "")
+    if len(digits) == 10:
+        return f"91{digits}"
+    return digits or raw.strip()
+
+
+def _query_postgis_within(db: Session, lat: float, lng: float, radius_km: float):
+    return db.execute(
         text(
             """
             SELECT id::text,
@@ -83,6 +104,53 @@ def get_nearby_shops(
         ),
         {"lat": lat, "lng": lng, "radius_m": radius_km * 1000.0},
     ).all()
+
+
+@router.get("/nearby", response_model=list[ShopSummaryOut])
+def get_nearby_shops(
+    response: Response,
+    lat: float = Query(default=13.2793),
+    lng: float = Query(default=77.6257),
+    radius_km: float = Query(default=5.0, ge=0.1, le=200.0),
+    auto_expand: bool = Query(default=True),
+    q: str = Query(default=""),
+    category: str | None = Query(default=None),
+    offers_only: bool = Query(default=False),
+    db: Session = Depends(get_db),
+):
+    matched_radius_label = str(radius_km)
+    postgis_rows = _query_postgis_within(db, lat, lng, radius_km)
+
+    # Progressive PostGIS auto-radius expansion: requested -> 1 -> 3 -> 10 -> nearest available
+    if not postgis_rows and auto_expand:
+        for candidate_km in (1.0, 3.0, 10.0, 25.0):
+            if candidate_km <= radius_km:
+                continue
+            postgis_rows = _query_postgis_within(db, lat, lng, candidate_km)
+            if postgis_rows:
+                matched_radius_label = str(candidate_km)
+                break
+
+        if not postgis_rows:
+            postgis_rows = db.execute(
+                text(
+                    """
+                    SELECT id::text,
+                           ROUND(
+                             (ST_Distance(location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) / 1000.0)::numeric,
+                             2
+                           )::float AS distance_km
+                    FROM shops
+                    ORDER BY location <-> ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
+                    LIMIT 20;
+                    """
+                ),
+                {"lat": lat, "lng": lng},
+            ).all()
+            if postgis_rows:
+                matched_radius_label = "nearest"
+
+    response.headers["X-Matched-Radius-Km"] = matched_radius_label
 
     distance_by_id = {row[0]: float(row[1]) for row in postgis_rows}
     if not distance_by_id:
@@ -142,7 +210,7 @@ def get_nearby_shops(
         best_score = 0.0
 
         if q_clean:
-            scored_matches = match_products(q_clean, working_products)
+            scored_matches = hybrid_match_products(db, q_clean, working_products)
             if not scored_matches:
                 if q_norm and q_norm in normalize_text(shop.name):
                     matched_serialized = [serialize_product(p) for p in working_products[:3]]
@@ -164,7 +232,7 @@ def get_nearby_shops(
                     p.minutes_since_update,
                 )
             )
-            matched_serialized = all_serialized[:3]
+            matched_serialized = all_serialized[:4]
 
         all_shop_prods_serialized = [serialize_product(p) for p in shop_products]
         primary = pick_primary_status(matched_serialized if q_clean else all_shop_prods_serialized)
@@ -172,6 +240,7 @@ def get_nearby_shops(
             1 for p in shop_products if p.offer_price is not None or p.is_festival_special
         )
 
+        photo_urls = _extract_photo_urls(shop)
         summary = ShopSummaryOut(
             id=shop.id,
             vendor_id=shop.vendor_id,
@@ -186,6 +255,8 @@ def get_nearby_shops(
             reliability_score=round(float(shop.reliability_score), 1),
             profile_views=int(shop.profile_views),
             is_verified=bool(shop.is_verified),
+            photo_url=photo_urls[0] if photo_urls else None,
+            photo_urls=photo_urls,
             distance_km=dist,
             primary_status=primary,
             matched_products=matched_serialized,
@@ -212,6 +283,108 @@ def get_nearby_shops(
     return [item[3] for item in results]
 
 
+@router.post("/register", response_model=ShopRegisterResponse, status_code=status.HTTP_201_CREATED)
+def register_vendor_shop(payload: ShopRegisterRequest, db: Session = Depends(get_db)):
+    clean_phone = _normalize_phone(payload.phone)
+    clean_wa = _normalize_phone(payload.whatsapp_number or payload.phone)
+    clean_name = payload.name.strip()
+
+    existing_shop = db.query(Shop).filter(Shop.name.ilike(clean_name)).first()
+    if existing_shop:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A shop with this name is already registered.",
+        )
+
+    existing_user = db.query(User).filter(User.phone == clean_phone).first()
+    if existing_user:
+        if existing_user.role == "vendor":
+            linked = db.query(Shop).filter(Shop.vendor_id == existing_user.id).first()
+            if linked:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="This phone number is already linked to a registered shop.",
+                )
+        user = existing_user
+        user.role = "vendor"
+        user.name = payload.owner_name.strip()
+    else:
+        user = User(
+            name=payload.owner_name.strip(),
+            phone=clean_phone,
+            role="vendor",
+        )
+        db.add(user)
+        db.flush()
+
+    clean_photos = [u.strip() for u in (payload.photo_urls or []) if isinstance(u, str) and u.strip()][:8]
+    shop = Shop(
+        vendor_id=user.id,
+        name=clean_name,
+        owner_name=payload.owner_name.strip(),
+        category=payload.category.strip(),
+        address=payload.address.strip(),
+        whatsapp_number=clean_wa,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        open_hours=payload.open_hours.strip() or "07:00 AM - 09:30 PM",
+        reliability_score=85.0,
+        profile_views=0,
+        is_verified=False,
+        photo_url=clean_photos[0] if clean_photos else None,
+        photo_urls=clean_photos,
+    )
+    db.add(shop)
+    db.flush()
+    db.execute(
+        text(
+            """
+            UPDATE shops
+            SET location = ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
+            WHERE id = :shop_id;
+            """
+        ),
+        {"lng": payload.longitude, "lat": payload.latitude, "shop_id": shop.id},
+    )
+    db.commit()
+    db.refresh(user)
+    db.refresh(shop)
+
+    token = create_access_token({"sub": user.id, "role": user.role, "shop_id": shop.id})
+    user_out = UserOut(
+        id=user.id,
+        name=user.name,
+        phone=user.phone,
+        role=user.role,
+        shop_id=shop.id,
+    )
+    shop_photos = _extract_photo_urls(shop)
+    shop_out = ShopDetailOut(
+        id=shop.id,
+        vendor_id=shop.vendor_id,
+        name=shop.name,
+        owner_name=shop.owner_name,
+        category=shop.category,
+        address=shop.address,
+        whatsapp_number=shop.whatsapp_number,
+        latitude=shop.latitude,
+        longitude=shop.longitude,
+        open_hours=shop.open_hours or "07:00 AM - 09:30 PM",
+        reliability_score=round(float(shop.reliability_score), 1),
+        profile_views=int(shop.profile_views),
+        is_verified=bool(shop.is_verified),
+        photo_url=shop_photos[0] if shop_photos else None,
+        photo_urls=shop_photos,
+        created_at=ensure_utc(shop.created_at),
+        products=[],
+    )
+    return ShopRegisterResponse(
+        access_token=token,
+        user=user_out,
+        shop=shop_out,
+    )
+
+
 @router.get("/{shop_id}", response_model=ShopDetailOut)
 def get_shop_detail(shop_id: str, db: Session = Depends(get_db)):
     shop = (
@@ -232,6 +405,7 @@ def get_shop_detail(shop_id: str, db: Session = Depends(get_db)):
         key=lambda p: (STATUS_PRIORITY.get(p.effective_status, 99), p.name.lower())
     )
 
+    shop_photos = _extract_photo_urls(shop)
     return ShopDetailOut(
         id=shop.id,
         vendor_id=shop.vendor_id,
@@ -246,6 +420,8 @@ def get_shop_detail(shop_id: str, db: Session = Depends(get_db)):
         reliability_score=round(float(shop.reliability_score), 1),
         profile_views=int(shop.profile_views),
         is_verified=bool(shop.is_verified),
+        photo_url=shop_photos[0] if shop_photos else None,
+        photo_urls=shop_photos,
         created_at=ensure_utc(shop.created_at),
         products=serialized_products,
     )

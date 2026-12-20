@@ -9,15 +9,30 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "-apple-system", "BlinkMacSystemFont", "SF Pro Text", "sans-serif"],
+        display: ["var(--font-display)", "Plus Jakarta Sans", "Inter", "sans-serif"],
+        sans: ["var(--font-body)", "Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       colors: {
-        canvas: "#FFFFFF",
-        alabaster: "#F5F5F7",
-        obsidian: "#111111",
-        slate: "#6E6E73",
-        muted: "#86868B",
-        hairline: "#E5E5E7",
+        sun: "#FFCC29",
+        cream: "#FFF8EB",
+        ink: "#18132B",
+        royal: "#2B50EC",
+        coral: "#FF5A36",
+        emerald: {
+          DEFAULT: "#10B981",
+          50: "#ECFDF5",
+          100: "#D1FAE5",
+          500: "#10B981",
+          600: "#059669",
+          700: "#047857",
+        },
+        hotpink: "#EC4899",
+      },
+      boxShadow: {
+        "brut-lg": "6px 6px 0px #18132B",
+        brut: "4px 4px 0px #18132B",
+        "brut-sm": "2px 2px 0px #18132B",
+        "brut-hover": "2px 2px 0px #18132B",
       },
     },
   },

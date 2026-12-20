@@ -4,16 +4,22 @@ import type {
   ConfirmAllResponse,
   CreateProductPayload,
   DbHealth,
+  DemoAccount,
   LoginResponse,
+  PhotoUploadResponse,
   Product,
+  PublicStats,
   ReportStatus,
   ReservationPayload,
   ReservationResponse,
   ShopDetail,
+  ShopRegisterPayload,
+  ShopRegisterResponse,
   ShopSummary,
   StockReport,
   StockReportPayload,
   User,
+  UserRole,
   VendorAnalytics,
   WhatsappLog,
   WhatsappWebhookPayload,
@@ -21,31 +27,47 @@ import type {
 } from "./types";
 
 const RENDER_API_URL = "https://localpulse-i5ui.onrender.com/api/v1";
+const LOCAL_API_URL = "http://localhost:8000/api/v1";
 const envUrl = (process.env.NEXT_PUBLIC_API_URL || "").trim();
 const isValidHttpUrl =
   envUrl.startsWith("http://") || envUrl.startsWith("https://");
 
-const RAW_API_BASE = (
-  process.env.NODE_ENV === "development"
-    ? isValidHttpUrl
-      ? envUrl
-      : "http://localhost:8000/api/v1"
-    : envUrl.includes("onrender.com") && isValidHttpUrl
-    ? envUrl
-    : RENDER_API_URL
-).replace(/\/+$/, "");
+function resolveApiBase(): string {
+  // Always keep Vercel / non-localhost production builds pinned to Render.
+  if (typeof window !== "undefined") {
+    const host = window.location.hostname;
+    const isLocalHost = host === "localhost" || host === "127.0.0.1";
+    if (isLocalHost) {
+      const base = isValidHttpUrl && !envUrl.includes("onrender.com")
+        ? envUrl
+        : LOCAL_API_URL;
+      const clean = base.replace(/\/+$/, "");
+      return clean.endsWith("/api/v1") ? clean : `${clean}/api/v1`;
+    }
+  }
 
-const API_BASE = RAW_API_BASE.endsWith("/api/v1")
-  ? RAW_API_BASE
-  : `${RAW_API_BASE}/api/v1`;
+  const base =
+    process.env.NODE_ENV === "development"
+      ? isValidHttpUrl
+        ? envUrl
+        : LOCAL_API_URL
+      : envUrl.includes("onrender.com") && isValidHttpUrl
+      ? envUrl
+      : RENDER_API_URL;
+  const clean = base.replace(/\/+$/, "");
+  return clean.endsWith("/api/v1") ? clean : `${clean}/api/v1`;
+}
+
+const getApiBase = () => resolveApiBase();
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const apiBase = getApiBase();
   const token = getStoredToken();
   const authHeaders: Record<string, string> = token
     ? { Authorization: `Bearer ${token}` }
     : {};
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${apiBase}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -56,7 +78,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    let detail = `Request failed (${res.status}) [${API_BASE}${path}]`;
+    let detail = `Request failed (${res.status}) [${apiBase}${path}]`;
     try {
       const data = await res.json();
       if (data?.detail) {
@@ -84,16 +106,63 @@ export function formatINR(value: number): string {
   return `₹${Number.isInteger(value) ? value : value.toFixed(2)}`;
 }
 
+export function formatDistance(km: number | null | undefined): string {
+  if (km === null || km === undefined || Number.isNaN(km)) return "Nearby";
+  if (km < 1) {
+    const meters = Math.max(10, Math.round(km * 1000));
+    return `${meters} m away`;
+  }
+  return `${km.toFixed(1)} km away`;
+}
+
 export const api = {
   getDbHealth() {
     return request<DbHealth>("/health/db");
   },
 
-  login(phone: string, otp: string) {
+  login(phone: string, otp: string, role?: UserRole) {
     return request<LoginResponse>("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ phone, otp }),
+      body: JSON.stringify({ phone, otp, ...(role ? { role } : {}) }),
     });
+  },
+
+  signup(payload: { name: string; phone: string; otp: string; role: "customer" | "vendor" }) {
+    return request<LoginResponse>("/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getDemoAccounts() {
+    return request<DemoAccount[]>("/auth/demo-accounts");
+  },
+
+  getPublicStats() {
+    return request<PublicStats>("/auth/public-stats");
+  },
+
+  async uploadShopPhoto(file: File): Promise<PhotoUploadResponse> {
+    const apiBase = getApiBase();
+    const token = getStoredToken();
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${apiBase}/uploads/shop-photo`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (!res.ok) {
+      let detail = `Upload failed (${res.status})`;
+      try {
+        const data = await res.json();
+        if (data?.detail) detail = String(data.detail);
+      } catch {
+        // ignore
+      }
+      throw new Error(detail);
+    }
+    return res.json() as Promise<PhotoUploadResponse>;
   },
 
   getMe() {
@@ -104,6 +173,7 @@ export const api = {
     lat?: number;
     lng?: number;
     radius_km?: number;
+    auto_expand?: boolean;
     q?: string;
     category?: string;
     offers_only?: boolean;
@@ -112,10 +182,60 @@ export const api = {
     sp.set("lat", String(params.lat ?? 13.2793));
     sp.set("lng", String(params.lng ?? 77.6257));
     sp.set("radius_km", String(params.radius_km ?? 5));
+    sp.set("auto_expand", String(params.auto_expand ?? true));
     if (params.q) sp.set("q", params.q);
     if (params.category && params.category !== "All") sp.set("category", params.category);
     if (params.offers_only) sp.set("offers_only", "true");
     return request<ShopSummary[]>(`/shops/nearby?${sp.toString()}`);
+  },
+
+  async getNearbyShopsWithMeta(params: {
+    lat: number;
+    lng: number;
+    radius_km?: number;
+    auto_expand?: boolean;
+    q?: string;
+    category?: string;
+    offers_only?: boolean;
+  }): Promise<{ shops: ShopSummary[]; matchedRadiusKm: string | null }> {
+    const sp = new URLSearchParams();
+    sp.set("lat", String(params.lat));
+    sp.set("lng", String(params.lng));
+    sp.set("radius_km", String(params.radius_km ?? 1));
+    sp.set("auto_expand", String(params.auto_expand ?? true));
+    if (params.q) sp.set("q", params.q);
+    if (params.category && params.category !== "All") sp.set("category", params.category);
+    if (params.offers_only) sp.set("offers_only", "true");
+
+    const apiBase = getApiBase();
+    const token = getStoredToken();
+    const res = await fetch(`${apiBase}/shops/nearby?${sp.toString()}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      let detail = `Request failed (${res.status}) [${apiBase}/shops/nearby]`;
+      try {
+        const data = await res.json();
+        if (data?.detail) detail = String(data.detail);
+      } catch {
+        // ignore
+      }
+      throw new Error(detail);
+    }
+    const matchedRadiusKm = res.headers.get("X-Matched-Radius-Km");
+    const shops = (await res.json()) as ShopSummary[];
+    return { shops, matchedRadiusKm };
+  },
+
+  registerShop(payload: ShopRegisterPayload) {
+    return request<ShopRegisterResponse>("/shops/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 
   getShopDetail(shopId: string) {

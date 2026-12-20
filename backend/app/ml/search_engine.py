@@ -1,5 +1,5 @@
 import re
-from typing import Iterable, Tuple
+from typing import Iterable, Optional, Tuple
 import numpy as np
 from rapidfuzz import fuzz
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -49,10 +49,6 @@ def normalize_text(text: str) -> str:
 
 
 def _token_coverage_ok(q_tokens: list[str], p_tokens: list[str]) -> bool:
-    """
-    Prevent false positives on multi-word specific queries (e.g. 'almond milk'
-    must not match 'Nandini Toned Milk' just because 'milk' overlaps).
-    """
     if len(q_tokens) <= 1 or not p_tokens:
         return True
     matched_tokens = 0
@@ -64,13 +60,7 @@ def _token_coverage_ok(q_tokens: list[str], p_tokens: list[str]) -> bool:
 
 
 def match_products(query: str, products: Iterable) -> list[Tuple[object, float]]:
-    """
-    Score and filter products matching `query` using:
-    - Multilingual synonym normalization
-    - TF-IDF (char n-grams 2-4 + word tokens) cosine similarity
-    - RapidFuzz token_set_ratio (threshold >= 65)
-    Returns list of (product, score_0_to_100) sorted descending.
-    """
+    """Score products using synonym normalization + TF-IDF cosine + RapidFuzz."""
     q_norm = normalize_text(query)
     if not q_norm:
         return []
@@ -129,3 +119,48 @@ def match_products(query: str, products: Iterable) -> list[Tuple[object, float]]
 
     scored.sort(key=lambda item: item[1], reverse=True)
     return scored
+
+
+def hybrid_match_products(
+    db: Optional[object],
+    query: str,
+    products: Iterable,
+) -> list[Tuple[object, float]]:
+    """Hybrid semantic search blending cached gemini-embedding-2 cosine + RapidFuzz.
+
+    Gracefully degrades to `match_products` when embeddings are unavailable.
+    """
+    product_list = list(products)
+    if not query or not product_list:
+        return []
+
+    rf_matches = match_products(query, product_list)
+    if db is None:
+        return rf_matches
+
+    from app.services.embeddings import get_embeddings
+
+    q_key = " ".join(query.strip().lower().split())
+    p_keys = [" ".join(f"{p.name} {p.category}".strip().lower().split()) for p in product_list]
+    emb_map = get_embeddings(db, [q_key] + p_keys)
+    if not emb_map or q_key not in emb_map:
+        return rf_matches
+
+    q_vec = emb_map[q_key]
+    rf_score_by_id = {p.id: score for p, score in rf_matches}
+
+    blended: list[Tuple[object, float]] = []
+    for prod, pk in zip(product_list, p_keys):
+        p_vec = emb_map.get(pk)
+        if p_vec is None:
+            continue
+        sem_sim = float(np.dot(q_vec, p_vec)) * 100.0
+        rf_score = rf_score_by_id.get(prod.id, 0.0)
+        if rf_score > 0:
+            final_score = round(0.45 * sem_sim + 0.55 * rf_score, 1)
+            blended.append((prod, min(100.0, final_score)))
+        elif sem_sim >= 68.0:
+            blended.append((prod, round(sem_sim, 1)))
+
+    blended.sort(key=lambda item: item[1], reverse=True)
+    return blended

@@ -6,7 +6,7 @@ from app.auth import require_admin
 from app.database import get_db
 from app.ml.reliability import compute_shop_reliability
 from app.models import Product, Shop, StockReport, User
-from app.routers.shops import pick_primary_status, serialize_product
+from app.routers.shops import _extract_photo_urls, pick_primary_status, serialize_product
 from app.schemas import (
     AdminOverviewResponse,
     ReportResolveRequest,
@@ -40,6 +40,7 @@ def get_admin_overview(
         offers_count = sum(
             1 for p in shop.products if p.offer_price is not None or p.is_festival_special
         )
+        photos = _extract_photo_urls(shop)
         shop_summaries.append(
             ShopSummaryOut(
                 id=shop.id,
@@ -55,6 +56,8 @@ def get_admin_overview(
                 reliability_score=round(float(shop.reliability_score), 1),
                 profile_views=int(shop.profile_views),
                 is_verified=bool(shop.is_verified),
+                photo_url=photos[0] if photos else None,
+                photo_urls=photos,
                 distance_km=None,
                 primary_status=pick_primary_status(prods),
                 matched_products=prods[:3],

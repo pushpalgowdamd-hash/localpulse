@@ -14,6 +14,28 @@ class LoginRequest(BaseModel):
     name: Optional[str] = None
 
 
+class SignupRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    phone: str = Field(..., min_length=8, max_length=20)
+    otp: str = Field(..., min_length=4, max_length=8)
+    role: Literal["customer", "vendor"] = "customer"
+
+
+class DemoAccountOut(BaseModel):
+    role: UserRole
+    label: str
+    phone: str
+    name: str
+    shop_name: Optional[str] = None
+
+
+class PublicStatsOut(BaseModel):
+    total_shops: int
+    verified_shops: int
+    total_products: int
+    total_searches: int
+
+
 class UserOut(BaseModel):
     id: str
     name: str
@@ -36,6 +58,8 @@ class ProductOut(BaseModel):
     name: str
     normalized_name: str
     category: str
+    brand: Optional[str] = None
+    quantity: Optional[int] = None
     mrp: float
     offer_price: Optional[float] = None
     is_festival_special: bool = False
@@ -56,6 +80,8 @@ class ProductStatusUpdate(BaseModel):
 class ProductCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=150)
     category: str = Field(..., min_length=1, max_length=60)
+    brand: Optional[str] = Field(default=None, max_length=100)
+    quantity: Optional[int] = Field(default=None, ge=0)
     mrp: float = Field(..., gt=0)
     offer_price: Optional[float] = Field(default=None, gt=0)
     is_festival_special: bool = False
@@ -77,6 +103,8 @@ class ShopSummaryOut(BaseModel):
     reliability_score: float
     profile_views: int
     is_verified: bool
+    photo_url: Optional[str] = None
+    photo_urls: list[str] = []
     distance_km: Optional[float] = None
     primary_status: StockStatus
     matched_products: list[ProductOut] = []
@@ -100,6 +128,8 @@ class ShopDetailOut(BaseModel):
     reliability_score: float
     profile_views: int
     is_verified: bool
+    photo_url: Optional[str] = None
+    photo_urls: list[str] = []
     created_at: datetime
     products: list[ProductOut] = []
 
@@ -164,6 +194,7 @@ class UnmetDemandCluster(BaseModel):
     search_count: int
     sample_queries: list[str]
     is_seed_data: bool = False
+    clustering_method: str = "tfidf"
 
 
 class StockOutImpactItem(BaseModel):
@@ -177,11 +208,17 @@ class StockOutImpactItem(BaseModel):
 class VendorAnalyticsResponse(BaseModel):
     shop_id: str
     shop_name: str
+    shop_lat: float
+    shop_lng: float
+    radius_km: float = 3.0
     profile_views: int
     reliability_score: float
     missed_demand_count: int
     total_searches_30d: int = 0
     has_seed_data: bool = False
+    clustering_engine: str = "tfidf"
+    action_hint: Optional[str] = None
+    action_hint_source: str = "deterministic"
     top_local_searches: list[LocalSearchTerm]
     unmet_demand_clusters: list[UnmetDemandCluster]
     stock_out_impact: list[StockOutImpactItem]
@@ -213,8 +250,11 @@ class WhatsappWebhookResponse(BaseModel):
     shop_name: str
     matched_product_id: Optional[str] = None
     matched_product_name: Optional[str] = None
+    parsed_product_text: Optional[str] = None
+    parsed_brand: Optional[str] = None
     parsed_quantity: Optional[int] = None
     parsed_status: Optional[StockStatus] = None
+    parser_source: str = "rapidfuzz"
     bot_reply: str
     product: Optional[ProductOut] = None
 
@@ -228,6 +268,7 @@ class WhatsappLogOut(BaseModel):
     matched_product_name: Optional[str] = None
     parsed_quantity: Optional[int] = None
     parsed_status: Optional[StockStatus] = None
+    parser_source: Optional[str] = None
     bot_reply: str
     created_at: datetime
 
@@ -237,3 +278,29 @@ class DbHealthResponse(BaseModel):
     postgis: bool
     postgis_version: Optional[str] = None
     table_counts: dict[str, int]
+
+
+class ShopRegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=150)
+    owner_name: str = Field(..., min_length=2, max_length=120)
+    category: str = Field(..., min_length=2, max_length=60)
+    address: str = Field(..., min_length=5, max_length=300)
+    phone: str = Field(..., min_length=8, max_length=20)
+    whatsapp_number: Optional[str] = None
+    open_hours: str = Field(default="07:00 AM - 09:30 PM", max_length=60)
+    latitude: float = Field(..., ge=-90.0, le=90.0)
+    longitude: float = Field(..., ge=-180.0, le=180.0)
+    photo_urls: list[str] = []
+
+
+class ShopRegisterResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+    shop: ShopDetailOut
+
+
+class PhotoUploadResponse(BaseModel):
+    url: str
+    storage: str
+    filename: str

@@ -8,8 +8,8 @@ from app.ml.reliability import compute_shop_reliability
 from app.models import Shop, User, WhatsappUpdateLog
 from app.routers.shops import serialize_product
 from app.schemas import WhatsappLogOut, WhatsappWebhookRequest, WhatsappWebhookResponse
+from app.services.llm_parser import parse_update_with_llm
 from app.services.ttl_service import ensure_utc
-from app.services.whatsapp_parser import parse_whatsapp_message
 
 router = APIRouter(prefix="/whatsapp", tags=["whatsapp"])
 
@@ -43,13 +43,14 @@ def whatsapp_stock_webhook(
     if not shop:
         raise HTTPException(status_code=404, detail="Shop not found")
 
-    parsed = parse_whatsapp_message(payload.message, shop.products)
+    parsed = parse_update_with_llm(payload.message, shop.products)
     now = datetime.now(timezone.utc)
 
     if not parsed.matched_product or not parsed.parsed_status:
+        detected = f" (parsed item: {parsed.parsed_product_text})" if parsed.parsed_product_text else ""
         bot_reply = (
-            f"Could not match a product and status in {shop.name} for "
-            f'"{payload.message}". Example: "curd, 2 packets left" or "haalu out".'
+            f"Could not match an existing catalog item in {shop.name} for "
+            f'"{payload.message}"{detected}. Example: "curd, 2 packets left" or "haalu out".'
         )
         log = WhatsappUpdateLog(
             shop_id=shop.id,
@@ -58,6 +59,7 @@ def whatsapp_stock_webhook(
             matched_product_id=parsed.matched_product.id if parsed.matched_product else None,
             parsed_quantity=parsed.parsed_quantity,
             parsed_status=parsed.parsed_status,
+            parser_source=parsed.parser_source,
             bot_reply=bot_reply,
             created_at=now,
         )
@@ -69,14 +71,21 @@ def whatsapp_stock_webhook(
             shop_name=shop.name,
             matched_product_id=parsed.matched_product.id if parsed.matched_product else None,
             matched_product_name=parsed.matched_product.name if parsed.matched_product else None,
+            parsed_product_text=parsed.parsed_product_text,
+            parsed_brand=parsed.parsed_brand,
             parsed_quantity=parsed.parsed_quantity,
             parsed_status=parsed.parsed_status,
+            parser_source=parsed.parser_source,
             bot_reply=bot_reply,
             product=None,
         )
 
     product = parsed.matched_product
     product.stock_status = parsed.parsed_status
+    if parsed.parsed_quantity is not None:
+        product.quantity = parsed.parsed_quantity
+    if parsed.parsed_brand and not product.brand:
+        product.brand = parsed.parsed_brand
     product.last_updated_at = now
     db.flush()
 
@@ -95,6 +104,7 @@ def whatsapp_stock_webhook(
         matched_product_id=product.id,
         parsed_quantity=parsed.parsed_quantity,
         parsed_status=parsed.parsed_status,
+        parser_source=parsed.parser_source,
         bot_reply=bot_reply,
         created_at=now,
     )
@@ -108,8 +118,11 @@ def whatsapp_stock_webhook(
         shop_name=shop.name,
         matched_product_id=product.id,
         matched_product_name=product.name,
+        parsed_product_text=parsed.parsed_product_text,
+        parsed_brand=parsed.parsed_brand,
         parsed_quantity=parsed.parsed_quantity,
         parsed_status=parsed.parsed_status,
+        parser_source=parsed.parser_source,
         bot_reply=bot_reply,
         product=serialize_product(product),
     )
@@ -149,6 +162,7 @@ def get_whatsapp_logs(
             matched_product_name=log.matched_product.name if log.matched_product else None,
             parsed_quantity=log.parsed_quantity,
             parsed_status=log.parsed_status,
+            parser_source=log.parser_source,
             bot_reply=log.bot_reply,
             created_at=ensure_utc(log.created_at),
         )

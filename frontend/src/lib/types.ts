@@ -16,12 +16,35 @@ export interface LoginResponse {
   user: User;
 }
 
+export interface DemoAccount {
+  role: UserRole;
+  label: string;
+  phone: string;
+  name: string;
+  shop_name?: string | null;
+}
+
+export interface PublicStats {
+  total_shops: number;
+  verified_shops: number;
+  total_products: number;
+  total_searches: number;
+}
+
+export interface PhotoUploadResponse {
+  url: string;
+  storage: string;
+  filename: string;
+}
+
 export interface Product {
   id: string;
   shop_id: string;
   name: string;
   normalized_name: string;
   category: string;
+  brand?: string | null;
+  quantity?: number | null;
   mrp: number;
   offer_price: number | null;
   is_festival_special: boolean;
@@ -47,6 +70,8 @@ export interface ShopSummary {
   reliability_score: number;
   profile_views: number;
   is_verified: boolean;
+  photo_url?: string | null;
+  photo_urls?: string[];
   distance_km: number | null;
   primary_status: StockStatus;
   matched_products: Product[];
@@ -68,6 +93,8 @@ export interface ShopDetail {
   reliability_score: number;
   profile_views: number;
   is_verified: boolean;
+  photo_url?: string | null;
+  photo_urls?: string[];
   created_at: string;
   products: Product[];
 }
@@ -84,6 +111,8 @@ type datetime_str = string;
 export interface CreateProductPayload {
   name: string;
   category: string;
+  brand?: string | null;
+  quantity?: number | null;
   mrp: number;
   offer_price?: number | null;
   is_festival_special: boolean;
@@ -140,6 +169,7 @@ export interface UnmetDemandCluster {
   search_count: number;
   sample_queries: string[];
   is_seed_data?: boolean;
+  clustering_method?: string;
 }
 
 type int_num = number;
@@ -155,11 +185,17 @@ export interface StockOutImpactItem {
 export interface VendorAnalytics {
   shop_id: string;
   shop_name: string;
+  shop_lat?: number;
+  shop_lng?: number;
+  radius_km?: number;
   profile_views: number;
   reliability_score: number;
   missed_demand_count: number;
   total_searches_30d: number;
   has_seed_data: boolean;
+  clustering_engine?: string;
+  action_hint?: string | null;
+  action_hint_source?: string;
   top_local_searches: LocalSearchTerm[];
   unmet_demand_clusters: UnmetDemandCluster[];
   stock_out_impact: StockOutImpactItem[];
@@ -188,8 +224,11 @@ export interface WhatsappWebhookResponse {
   shop_name: string;
   matched_product_id?: string | null;
   matched_product_name?: string | null;
+  parsed_product_text?: string | null;
+  parsed_brand?: string | null;
   parsed_quantity?: number | null;
   parsed_status?: StockStatus | null;
+  parser_source?: string;
   bot_reply: string;
   product?: Product | null;
 }
@@ -203,6 +242,7 @@ export interface WhatsappLog {
   matched_product_name?: string | null;
   parsed_quantity?: number | null;
   parsed_status?: StockStatus | null;
+  parser_source?: string | null;
   bot_reply: string;
   created_at: string;
 }
@@ -212,4 +252,24 @@ export interface DbHealth {
   postgis: boolean;
   postgis_version?: string | null;
   table_counts: Record<string, number>;
+}
+
+export interface ShopRegisterPayload {
+  name: string;
+  owner_name: string;
+  category: string;
+  address: string;
+  phone: string;
+  whatsapp_number?: string;
+  open_hours: string;
+  latitude: number;
+  longitude: number;
+  photo_urls?: string[];
+}
+
+export interface ShopRegisterResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+  shop: ShopDetail;
 }

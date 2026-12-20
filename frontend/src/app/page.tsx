@@ -3,27 +3,41 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, MapPin, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Crosshair,
+  MapPin,
+  MessageCircle,
+  Search,
+  Store,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StockIndicator } from "@/components/StockIndicator";
-import { api, formatINR, formatMinutesAgo } from "@/lib/api";
+import { useUserLocation } from "@/hooks/useUserLocation";
+import { api, formatDistance, formatINR, formatMinutesAgo } from "@/lib/api";
+import { getCategoryTint, getProductPhoto } from "@/lib/productPhotos";
+import type { Product, ShopSummary } from "@/lib/types";
 
-const MapView = dynamic(
-  () => import("@/components/MapView").then((mod) => mod.MapView),
+const MapLibreMap3D = dynamic(
+  () => import("@/components/MapLibreMap3D").then((mod) => mod.MapLibreMap3D),
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full min-h-[420px] bg-[#0A0B0D] flex items-center justify-center">
-        <span className="text-[12px] uppercase tracking-[0.1em] text-[#71717A]">
-          Loading Map
-        </span>
+      <div className="w-full h-full min-h-[420px] rounded-[24px] border-[2px] border-[#18132B] bg-[#FFF8EB] shadow-[6px_6px_0px_#18132B] flex items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]">
+        Loading 3D map...
       </div>
     ),
   }
 );
 
-const FILTER_PILLS = [
+const CATEGORIES = [
   "All",
   "Kirana",
   "Sweet Shop",
@@ -32,389 +46,675 @@ const FILTER_PILLS = [
   "Chats & Snacks",
   "Fancy & General",
   "Offers",
-] as const;
+];
 
-const QUICK_QUERIES = ["haalu", "mosaru", "jalebi", "tomato", "samosa"];
+const QUICK_TERMS = ["haalu", "mosaru", "jalebi", "tomato", "samosa"];
+
+// Neutral seed query point used ONLY when browser GPS permission is denied so PostGIS
+// can still return the nearest registered shops without faking the user's displayed address.
+const FALLBACK_QUERY_LAT = 13.2793;
+const FALLBACK_QUERY_LNG = 77.6257;
+
+interface CarouselItem {
+  product: Product;
+  shop: ShopSummary;
+}
 
 export default function DiscoverPage() {
-  const [inputQuery, setInputQuery] = useState("");
+  const location = useUserLocation();
+  const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState<string>("All");
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<"list" | "map">("list");
+  const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(inputQuery.trim());
-    }, 220);
-    return () => clearTimeout(timer);
-  }, [inputQuery]);
+    const t = setTimeout(() => setDebouncedQuery(searchInput.trim()), 260);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
-  const queryParams = useMemo(() => {
-    const offersOnly = activeFilter === "Offers";
-    const category =
-      activeFilter !== "All" && activeFilter !== "Offers"
-        ? activeFilter
-        : undefined;
-    return {
-      lat: 13.2793,
-      lng: 77.6257,
-      radius_km: 5,
-      q: debouncedQuery,
-      category,
-      offers_only: offersOnly,
-    };
-  }, [debouncedQuery, activeFilter]);
+  const queryLat = location.lat ?? FALLBACK_QUERY_LAT;
+  const queryLng = location.lng ?? FALLBACK_QUERY_LNG;
 
-  const {
-    data: shops = [],
-    isLoading,
-    isFetching,
-    isError,
-    error,
-  } = useQuery({
-    queryKey: ["nearby-shops", queryParams],
-    queryFn: () => api.getNearbyShops(queryParams),
+  const { data, isLoading, error } = useQuery({
+    queryKey: [
+      "nearby-shops",
+      queryLat.toFixed(4),
+      queryLng.toFixed(4),
+      debouncedQuery,
+      selectedCategory,
+    ],
+    queryFn: () =>
+      api.getNearbyShopsWithMeta({
+        lat: queryLat,
+        lng: queryLng,
+        radius_km: 1,
+        auto_expand: true,
+        q: debouncedQuery || undefined,
+        category:
+          selectedCategory === "Offers" || selectedCategory === "All"
+            ? undefined
+            : selectedCategory,
+        offers_only: selectedCategory === "Offers",
+      }),
+    enabled: location.status !== "idle",
+    retry: 1,
   });
 
+  const shops = useMemo(() => data?.shops ?? [], [data?.shops]);
+  const matchedRadiusKm = data?.matchedRadiusKm ?? null;
+
+  useEffect(() => {
+    if (shops.length > 0 && !shops.some((s) => s.id === selectedShopId)) {
+      setSelectedShopId(shops[0].id);
+    }
+  }, [shops, selectedShopId]);
+
+  const carouselItems = useMemo<CarouselItem[]>(() => {
+    const list: CarouselItem[] = [];
+    for (const shop of shops) {
+      for (const product of shop.matched_products) {
+        list.push({ product, shop });
+      }
+    }
+    return list;
+  }, [shops]);
+
+  const scrollCarousel = (dir: -1 | 1) => {
+    if (!carouselRef.current) return;
+    carouselRef.current.scrollBy({ left: dir * 320, behavior: "smooth" });
+  };
+
+  const radiusNotice =
+    matchedRadiusKm === "nearest"
+      ? "Showing nearest registered shops"
+      : matchedRadiusKm && Number(matchedRadiusKm) > 1
+      ? `Expanded to ${matchedRadiusKm} km radius`
+      : matchedRadiusKm
+      ? `Within ${matchedRadiusKm} km`
+      : null;
+
   return (
-    <div className="min-h-[calc(100vh-62px)] flex flex-col">
-      {/* Frosted Obsidian Search Header */}
-      <section className="border-b border-white/[0.08] bg-[#050507]/60 backdrop-blur-md">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-6">
-          <div className="flex flex-col gap-4">
+    <div className="min-h-[calc(100vh-72px)] bg-[#FFF8EB] text-[#18132B]">
+      {/* HERO SECTION — Sun Yellow */}
+      <section className="bg-[#FFCC29] border-b-[2px] border-[#18132B]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-10 lg:py-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Hero Left */}
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col sm:flex-row sm:items-end justify-between gap-2"
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-6 space-y-6"
             >
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                  Chapparakallu, Devanahalli 562110 · 5 km PostGIS Index
-                </p>
-                <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em] text-[#F4F4F5] mt-1">
-                  Find essentials in stock nearby
-                </h1>
+              {/* Dynamic Live Locality Pill */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[12px] font-extrabold text-[#18132B]">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full border border-[#18132B] ${
+                      location.hasRealLocation
+                        ? "bg-[#10B981] animate-pulse"
+                        : "bg-[#FF5A36]"
+                    }`}
+                  />
+                  <span className="truncate max-w-[240px]">
+                    {location.hasRealLocation
+                      ? `Near ${location.localityLabel}`
+                      : location.localityLabel}
+                  </span>
+                </div>
+
+                {!location.hasRealLocation && (
+                  <button
+                    type="button"
+                    onClick={location.locateMe}
+                    className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2B50EC] text-white text-[12px] font-bold hover:bg-[#18132B]"
+                  >
+                    <Crosshair className="w-3.5 h-3.5" strokeWidth={2.3} />
+                    <span>Locate me</span>
+                  </button>
+                )}
+
+                {shops.length > 0 && (
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#18132B] text-white text-[11px] font-bold tabular-nums">
+                    {shops.length} {shops.length === 1 ? "shop" : "shops"} live
+                  </span>
+                )}
               </div>
 
-              <div className="flex items-center gap-2 text-[12px] text-[#A1A1AA] tabular-nums">
-                <MapPin className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.6} />
-                <span>
-                  {isFetching ? "Querying Supabase..." : `${shops.length} shops indexed`}
+              {/* Bold Headline */}
+              <h1 className="font-display text-[44px] sm:text-[56px] lg:text-[64px] font-extrabold leading-[1.02] tracking-[-0.04em] text-[#18132B]">
+                Your street,{" "}
+                <span className="inline-block -rotate-2 bg-[#2B50EC] text-white px-4 py-1 rounded-2xl border-[2.5px] border-[#18132B] shadow-[4px_4px_0px_#18132B] mt-1">
+                  in stock.
                 </span>
-              </div>
-            </motion.div>
+              </h1>
 
-            {/* Dark Frosted Search Input */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-              className="relative max-w-3xl"
-            >
-              <Search
-                className="w-4 h-4 text-[#A1A1AA] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
-                strokeWidth={1.6}
-              />
-              <input
-                type="text"
-                value={inputQuery}
-                onChange={(e) => setInputQuery(e.target.value)}
-                placeholder="Search milk, haalu, doodh, curd, mosaru, jalebi, tomato..."
-                aria-label="Search nearby products"
-                className="w-full h-12 pl-11 pr-10 rounded-full bg-[#0A0B0D]/90 text-[14px] text-[#F4F4F5] placeholder:text-[#71717A] border border-white/[0.10] focus:bg-[#111216] focus:border-white/30 focus:outline-none transition-all duration-150"
-              />
-              {inputQuery && (
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.92 }}
-                  onClick={() => setInputQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#A1A1AA] hover:text-[#F4F4F5]"
-                >
-                  <X className="w-4 h-4" strokeWidth={1.6} />
-                </motion.button>
-              )}
-            </motion.div>
+              {/* Location-Agnostic Subtitle */}
+              <p className="text-[16px] sm:text-[18px] font-medium text-[#18132B]/85 max-w-xl leading-relaxed">
+                See what nearby shops have on the shelf right now. Search in
+                English, Kannada, or Hindi and hold items for a 15-minute pickup
+                on WhatsApp.
+              </p>
 
-            {/* Filter Pills + Quick Multilingual Hints + Mobile List|Map Switcher */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                {FILTER_PILLS.map((pill) => {
-                  const active = activeFilter === pill;
-                  return (
-                    <motion.button
-                      key={pill}
-                      type="button"
-                      whileTap={{ scale: 0.96 }}
-                      onClick={() => setActiveFilter(pill)}
-                      className={`px-3.5 py-1.5 rounded-full text-[12px] font-medium transition-colors duration-150 border ${
-                        active
-                          ? "bg-[#F4F4F5] text-[#050507] border-[#F4F4F5]"
-                          : "bg-[#111216]/80 text-[#A1A1AA] border-white/[0.08] hover:border-white/[0.18] hover:text-[#F4F4F5]"
-                      }`}
-                    >
-                      {pill}
-                    </motion.button>
-                  );
-                })}
-
-                <span className="hidden md:inline-block text-white/15 mx-1">|</span>
-                <span className="hidden md:inline-flex items-center gap-2 text-[12px] text-[#71717A]">
-                  <span>Try:</span>
-                  {QUICK_QUERIES.map((q) => (
+              {/* Search Bar */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setDebouncedQuery(searchInput.trim());
+                }}
+                className="flex flex-col sm:flex-row gap-2.5 max-w-xl"
+              >
+                <div className="relative flex-1">
+                  <Search
+                    className="w-4 h-4 text-[#18132B] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={2.5}
+                  />
+                  <input
+                    type="text"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Search haalu, curd, jalebi, tomato..."
+                    aria-label="Search nearby stock"
+                    className="nb-input w-full h-13 py-3 pl-11 pr-10 rounded-full bg-white text-[15px] font-semibold text-[#18132B] placeholder:text-[#18132B]/45"
+                  />
+                  {searchInput && (
                     <button
-                      key={q}
                       type="button"
-                      onClick={() => setInputQuery(q)}
-                      className="text-[#A1A1AA] hover:text-[#F4F4F5] underline underline-offset-4 decoration-white/15 hover:decoration-white transition-colors"
+                      onClick={() => {
+                        setSearchInput("");
+                        setDebouncedQuery("");
+                      }}
+                      aria-label="Clear search"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-[#FFCC29] text-[#18132B]"
                     >
-                      {q}
+                      <X className="w-4 h-4" strokeWidth={2.5} />
                     </button>
-                  ))}
-                </span>
-              </div>
+                  )}
+                </div>
 
-              {/* Mobile List | Map Switcher with Spring layoutId */}
-              <div className="lg:hidden inline-flex items-center bg-[#0A0B0D]/90 p-1 rounded-full border border-white/[0.10]">
-                {(["list", "map"] as const).map((view) => {
-                  const isActive = mobileView === view;
+                <button
+                  type="submit"
+                  className="nb-btn h-[52px] px-6 rounded-full bg-[#18132B] text-white text-[14px] font-extrabold hover:bg-[#FF5A36] whitespace-nowrap"
+                >
+                  Check stock
+                </button>
+              </form>
+
+              {/* Clickable Local Word Chips */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]/70 mr-1">
+                  Try local words:
+                </span>
+                {QUICK_TERMS.map((term) => {
+                  const isSelected = debouncedQuery.toLowerCase() === term;
                   return (
-                    <motion.button
-                      key={view}
+                    <button
+                      key={term}
                       type="button"
-                      whileTap={{ scale: 0.96 }}
-                      onClick={() => setMobileView(view)}
-                      className={`relative px-4 py-1 rounded-full text-[12px] font-medium capitalize transition-colors ${
-                        isActive ? "text-[#050507]" : "text-[#A1A1AA]"
+                      onClick={() => {
+                        setSearchInput(term);
+                        setDebouncedQuery(term);
+                      }}
+                      className={`px-3 py-1 rounded-full border-[2px] border-[#18132B] text-[12px] font-extrabold transition-colors shadow-[2px_2px_0px_#18132B] ${
+                        isSelected
+                          ? "bg-[#18132B] text-white"
+                          : "bg-[#FFF8EB] text-[#18132B] hover:bg-white"
                       }`}
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="mobile-view-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-full bg-[#F4F4F5]"
-                        />
-                      )}
-                      <span className="relative z-10">{view}</span>
-                    </motion.button>
+                      {term}
+                    </button>
                   );
                 })}
+                {radiusNotice && (
+                  <span className="ml-auto text-[11px] font-bold text-[#18132B]/75">
+                    {radiusNotice}
+                  </span>
+                )}
               </div>
+            </motion.div>
+
+            {/* Hero Right — Real 3D MapLibre Geo-Map */}
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-6 h-[420px] sm:h-[480px] lg:h-[510px]"
+            >
+              <MapLibreMap3D
+                shops={shops}
+                userLat={location.lat}
+                userLng={location.lng}
+                hasRealUserLocation={location.hasRealLocation}
+                selectedShopId={selectedShopId}
+                onSelectShop={setSelectedShopId}
+                onLocateMe={location.locateMe}
+                isLocating={location.status === "locating"}
+              />
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* 60 / 40 Split View */}
-      <div className="flex-1 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-[3fr_2fr]">
-        {/* Left: Glassmorphic Shop Cards */}
-        <div
-          className={`border-r border-white/[0.08] p-4 sm:p-6 space-y-4 ${
-            mobileView === "map" ? "hidden lg:block" : "block"
-          }`}
-        >
-          <AnimatePresence mode="wait">
-            {isError ? (
-              <motion.div
-                key="error"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="rounded-2xl bg-[#111216]/80 backdrop-blur-xl border border-rose-500/25 p-8"
+      {/* DISCOVER CAROUSEL — Warm Cream */}
+      <section
+        id="discover"
+        className="max-w-[1360px] mx-auto px-4 sm:px-8 py-12 sm:py-16"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#2B50EC]">
+              <MapPin className="w-3.5 h-3.5" strokeWidth={2.5} />
+              <span>
+                {location.hasRealLocation
+                  ? `Live shelves near ${location.localityLabel}`
+                  : "Live shelves sorted by distance"}
+              </span>
+            </p>
+            <h2 className="font-display text-[28px] sm:text-[36px] font-extrabold tracking-[-0.03em] text-[#18132B] mt-1">
+              What&apos;s good near you right now.
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => scrollCarousel(-1)}
+              aria-label="Scroll left"
+              className="nb-btn w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#18132B] hover:bg-[#FFCC29]"
+            >
+              <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollCarousel(1)}
+              aria-label="Scroll right"
+              className="nb-btn w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#18132B] hover:bg-[#FFCC29]"
+            >
+              <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="nb-card rounded-2xl p-6 bg-[#FFF1F2] border-[#18132B]">
+            <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#BE123C]">
+              Could not reach live inventory
+            </p>
+            <p className="text-[14px] font-medium text-[#18132B] mt-1">
+              {(error as Error).message}
+            </p>
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="flex gap-4 overflow-hidden">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="nb-card rounded-2xl w-[270px] shrink-0 overflow-hidden animate-pulse"
               >
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-rose-300">
-                  Database Connection Error
-                </p>
-                <p className="text-[15px] text-[#F4F4F5] mt-2">
-                  {(error as Error).message}
-                </p>
-              </motion.div>
-            ) : isLoading ? (
-              <motion.div
-                key="loading"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="space-y-4"
-              >
-                {[1, 2, 3, 4].map((n) => (
-                  <div
-                    key={n}
-                    className="rounded-2xl bg-[#111216]/80 backdrop-blur-xl border border-white/[0.08] p-6 animate-pulse"
-                  >
-                    <div className="h-3 w-36 bg-white/[0.06] rounded" />
-                    <div className="h-5 w-64 bg-white/[0.06] rounded mt-3" />
-                    <div className="h-4 w-80 bg-white/[0.06] rounded mt-2" />
-                  </div>
-                ))}
-              </motion.div>
-            ) : shops.length === 0 ? (
-              <motion.div
-                key="empty"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="rounded-2xl bg-[#111216]/80 backdrop-blur-xl border border-white/[0.08] p-8 sm:p-12 text-center"
-              >
-                <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                  Zero Results Logged
-                </p>
-                <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[#F4F4F5] mt-2">
-                  No nearby shops currently stock &ldquo;{debouncedQuery || activeFilter}&rdquo;
-                </h2>
-                <p className="text-[14px] text-[#A1A1AA] mt-2 max-w-md mx-auto">
-                  This search has been recorded in Supabase for local unmet demand analytics.
-                </p>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => {
-                    setInputQuery("");
-                    setActiveFilter("All");
-                  }}
-                  className="mt-5 px-5 py-2 rounded-full bg-[#F4F4F5] text-[#050507] text-[13px] font-semibold hover:bg-white transition-colors"
+                <div className="h-44 bg-[#18132B]/10" />
+                <div className="p-4 space-y-2.5">
+                  <div className="h-4 w-3/4 bg-[#18132B]/10 rounded" />
+                  <div className="h-3 w-1/2 bg-[#18132B]/10 rounded" />
+                  <div className="h-7 w-1/3 bg-[#18132B]/10 rounded-full mt-3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : carouselItems.length > 0 ? (
+          <div
+            ref={carouselRef}
+            className="flex gap-5 overflow-x-auto no-scrollbar pb-4 pt-1 snap-x snap-mandatory"
+          >
+            {carouselItems.slice(0, 14).map(({ product, shop }) => {
+              const photo = getProductPhoto(product.name);
+              const tint = getCategoryTint(product.category);
+              return (
+                <article
+                  key={`${shop.id}-${product.id}`}
+                  className="nb-card rounded-2xl w-[272px] shrink-0 snap-start overflow-hidden flex flex-col justify-between transition-transform hover:-translate-y-1"
                 >
-                  Reset filters
-                </motion.button>
-              </motion.div>
-            ) : (
-              <motion.div key="list" className="space-y-4">
-                {shops.map((shop, idx) => {
-                  const isSelected = shop.id === selectedShopId;
-                  return (
-                    <motion.article
-                      key={shop.id}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      whileHover={{ y: -2 }}
-                      transition={{
-                        duration: 0.24,
-                        delay: Math.min(idx * 0.04, 0.2),
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                      onMouseEnter={() => setSelectedShopId(shop.id)}
-                      onClick={() => setSelectedShopId(shop.id)}
-                      className={`rounded-2xl p-5 sm:p-6 bg-[#111216]/80 backdrop-blur-xl border transition-colors duration-150 cursor-pointer ${
-                        isSelected
-                          ? "border-white/[0.22]"
-                          : "border-white/[0.08] hover:border-white/[0.18]"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#A1A1AA]">
-                              {shop.category}
-                            </span>
-                            {shop.is_verified && (
-                              <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300 font-medium">
-                                <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                                Verified
-                              </span>
-                            )}
-                            <span className="text-white/15">|</span>
-                            <span className="text-[12px] text-[#A1A1AA] tabular-nums">
-                              {shop.distance_km !== null
-                                ? `${shop.distance_km.toFixed(2)} km`
-                                : "Nearby"}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-[#0A0B0D]/90 border border-white/[0.10] text-[11px] text-[#F4F4F5] tabular-nums">
-                              Reliability {shop.reliability_score.toFixed(1)}
-                            </span>
-                          </div>
-
-                          <Link href={`/shop/${shop.id}`} className="block mt-1.5 group">
-                            <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-[#F4F4F5] group-hover:underline underline-offset-4">
-                              {shop.name}
-                            </h2>
-                          </Link>
-                          <p className="text-[13px] text-[#A1A1AA] mt-0.5">
-                            Owner: {shop.owner_name} · {shop.address}
-                          </p>
-                        </div>
-
-                        <div className="shrink-0 flex flex-col items-end gap-2">
-                          <StockIndicator status={shop.primary_status} />
-                          <Link
-                            href={`/shop/${shop.id}`}
-                            className="text-[12px] font-medium text-[#F4F4F5] hover:text-[#A1A1AA] transition-colors"
-                          >
-                            View {shop.products_count} items &rarr;
-                          </Link>
-                        </div>
-                      </div>
-
-                      {/* Matched / Featured Products Spec Strip */}
-                      {shop.matched_products.length > 0 && (
-                        <div className="mt-4 pt-2 border-t border-white/[0.08] divide-y divide-white/[0.06]">
-                          {shop.matched_products.map((prod) => (
-                            <div
-                              key={prod.id}
-                              className="py-2.5 flex items-center justify-between gap-3 text-[13px]"
-                            >
-                              <div className="min-w-0 flex items-center gap-2.5">
-                                <span className="font-medium text-[#F4F4F5] truncate">
-                                  {prod.name}
-                                </span>
-                                {prod.is_festival_special && (
-                                  <span className="text-[10px] uppercase tracking-[0.08em] px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-300 shrink-0">
-                                    Special
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="flex items-center gap-3 shrink-0 tabular-nums">
-                                <span className="text-[#F4F4F5] font-medium">
-                                  {prod.offer_price !== null ? (
-                                    <>
-                                      <span className="text-emerald-300">
-                                        {formatINR(prod.offer_price)}
-                                      </span>{" "}
-                                      <span className="line-through text-[#71717A] font-normal">
-                                        {formatINR(prod.mrp)}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    formatINR(prod.mrp)
-                                  )}
-                                </span>
-                                <span className="hidden sm:inline text-[11px] text-[#71717A]">
-                                  {formatMinutesAgo(prod.minutes_since_update)}
-                                </span>
-                                <StockIndicator status={prod.effective_status} compact />
-                              </div>
-                            </div>
-                          ))}
+                  <div>
+                    <div className="relative h-44 bg-[#FFF8EB] border-b-[2px] border-[#18132B] overflow-hidden">
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div
+                          className={`w-full h-full flex items-center justify-center ${tint.bg} ${tint.text}`}
+                        >
+                          <Store className="w-10 h-10" strokeWidth={2} />
                         </div>
                       )}
-                    </motion.article>
-                  );
-                })}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
 
-        {/* Right: Sticky Dark Monochrome Map */}
-        <div
-          className={`lg:sticky lg:top-[62px] lg:h-[calc(100vh-62px)] ${
-            mobileView === "list" ? "hidden lg:block" : "block h-[70vh]"
-          }`}
-        >
-          <MapView
-            shops={shops}
-            selectedShopId={selectedShopId}
-            onSelectShop={(id) => setSelectedShopId(id)}
-          />
+                      {product.is_festival_special && (
+                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#EC4899] border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[10px] font-extrabold uppercase tracking-[0.06em] text-white -rotate-3">
+                          Promo
+                        </span>
+                      )}
+
+                      <div className="absolute bottom-3 left-3">
+                        <StockIndicator status={product.effective_status} compact />
+                      </div>
+                    </div>
+
+                    <div className="p-4">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/60 truncate">
+                        {shop.name} · {formatDistance(shop.distance_km)}
+                      </p>
+                      <h3 className="font-display text-[17px] font-extrabold text-[#18132B] mt-1 line-clamp-1">
+                        {product.name}
+                      </h3>
+                      <p className="text-[11px] font-semibold text-[#18132B]/60 mt-1 tabular-nums flex items-center gap-1">
+                        <Clock className="w-3 h-3" strokeWidth={2.3} />
+                        Updated {formatMinutesAgo(product.minutes_since_update)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-4 pb-4 flex items-center justify-between gap-2">
+                    <div className="tabular-nums">
+                      {product.offer_price !== null ? (
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-[18px] font-extrabold text-[#047857]">
+                            {formatINR(product.offer_price)}
+                          </span>
+                          <span className="text-[12px] line-through text-[#18132B]/45 font-semibold">
+                            {formatINR(product.mrp)}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-[18px] font-extrabold text-[#18132B]">
+                          {formatINR(product.mrp)}
+                        </span>
+                      )}
+                    </div>
+
+                    <Link
+                      href={`/shop/${shop.id}`}
+                      className="nb-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#18132B] text-white text-[12px] font-bold hover:bg-[#FF5A36]"
+                    >
+                      <span>Reserve</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          !error && (
+            <div className="nb-card rounded-2xl p-8 text-center">
+              <p className="font-display text-[18px] font-extrabold text-[#18132B]">
+                No matching items found right now.
+              </p>
+              <p className="text-[14px] text-[#18132B]/70 mt-1">
+                Try clearing your search or picking another category below.
+              </p>
+              {(debouncedQuery || selectedCategory !== "All") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setDebouncedQuery("");
+                    setSelectedCategory("All");
+                  }}
+                  className="nb-btn mt-4 px-5 py-2 rounded-full bg-[#FFCC29] text-[#18132B] text-[13px] font-extrabold"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+          )
+        )}
+
+        {/* Category Filter Strip & Nearby Shops Directory */}
+        <div className="mt-12 pt-10 border-t-[2px] border-[#18132B]/15">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div>
+              <h2 className="font-display text-[24px] sm:text-[30px] font-extrabold tracking-[-0.03em] text-[#18132B]">
+                {shops.length > 0
+                  ? `${shops.length} verified ${shops.length === 1 ? "shop" : "shops"} near you`
+                  : "Nearby shops"}
+              </h2>
+              <p className="text-[13px] font-medium text-[#18132B]/70 mt-0.5 tabular-nums">
+                {location.hasRealLocation && location.subLabel
+                  ? `Sorted from ${location.localityLabel}, ${location.subLabel}`
+                  : location.hasRealLocation
+                  ? `Sorted from ${location.localityLabel}`
+                  : "Sorted by distance to registered storefronts"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-3.5 py-1.5 rounded-full border-[2px] border-[#18132B] text-[12px] font-extrabold transition-colors shadow-[2px_2px_0px_#18132B] ${
+                      active
+                        ? "bg-[#2B50EC] text-white"
+                        : "bg-white text-[#18132B] hover:bg-[#FFCC29]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {shops.map((shop) => {
+              const tint = getCategoryTint(shop.category);
+              const isSelected = shop.id === selectedShopId;
+              return (
+                <article
+                  key={shop.id}
+                  onMouseEnter={() => setSelectedShopId(shop.id)}
+                  className={`nb-card rounded-2xl p-5 flex flex-col justify-between transition-transform hover:-translate-y-1 ${
+                    isSelected ? "ring-2 ring-[#2B50EC] ring-offset-2 ring-offset-[#FFF8EB]" : ""
+                  }`}
+                >
+                  <div>
+                    {shop.photo_url && (
+                      <div className="mb-3 -mx-5 -mt-5 h-36 border-b-[2px] border-[#18132B] overflow-hidden rounded-t-[14px] bg-[#FFF8EB]">
+                        <img
+                          src={shop.photo_url}
+                          alt={shop.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
+                    <div className="flex items-start justify-between gap-3">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-1 rounded-full border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[11px] font-extrabold uppercase tracking-[0.06em] ${tint.bg} ${tint.text}`}
+                      >
+                        {shop.category}
+                      </span>
+
+                      <StockIndicator status={shop.primary_status} compact />
+                    </div>
+
+                    <h3 className="font-display text-[20px] font-extrabold text-[#18132B] mt-3 flex items-center gap-1.5">
+                      <span className="truncate">{shop.name}</span>
+                      {shop.is_verified && (
+                        <CheckCircle2
+                          className="w-4 h-4 text-[#10B981] shrink-0"
+                          strokeWidth={2.5}
+                        />
+                      )}
+                    </h3>
+
+                    <p className="text-[13px] font-medium text-[#18132B]/70 mt-1 line-clamp-1">
+                      {shop.address}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] font-bold tabular-nums">
+                      <span className="px-2.5 py-1 rounded-full bg-[#FFF8EB] border-[1.5px] border-[#18132B] text-[#18132B]">
+                        {formatDistance(shop.distance_km)}
+                      </span>
+                      <span className="px-2.5 py-1 rounded-full bg-[#FFF8EB] border-[1.5px] border-[#18132B] text-[#18132B]">
+                        Score {shop.reliability_score.toFixed(0)}/100
+                      </span>
+                      {shop.offers_count > 0 && (
+                        <span className="px-2.5 py-1 rounded-full bg-[#EC4899] border-[1.5px] border-[#18132B] text-white">
+                          {shop.offers_count} promo
+                        </span>
+                      )}
+                    </div>
+
+                    {shop.matched_products.length > 0 && (
+                      <div className="mt-4 pt-3 border-t border-[#18132B]/15 space-y-1.5">
+                        {shop.matched_products.slice(0, 3).map((prod) => (
+                          <div
+                            key={prod.id}
+                            className="flex items-center justify-between gap-2 text-[13px]"
+                          >
+                            <span className="font-semibold text-[#18132B] truncate">
+                              {prod.name}
+                            </span>
+                            <span className="font-extrabold text-[#18132B] tabular-nums shrink-0">
+                              {formatINR(prod.offer_price ?? prod.mrp)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-5 pt-3 border-t border-[#18132B]/15 flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[#18132B]/65 tabular-nums">
+                      {shop.open_hours}
+                    </span>
+
+                    <Link
+                      href={`/shop/${shop.id}`}
+                      className="nb-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#FFCC29] text-[#18132B] text-[12px] font-extrabold hover:bg-[#18132B] hover:text-white"
+                    >
+                      <span>See shop</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                    </Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* HOW IT WORKS — Pure White */}
+      <section
+        id="how-it-works"
+        className="bg-white border-t-[2px] border-[#18132B]"
+      >
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-14 sm:py-16">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#FF5A36]">
+                How it works
+              </p>
+              <h2 className="font-display text-[30px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-[#18132B] mt-1">
+                No carts. No delivery fees. Just real stock.
+              </h2>
+            </div>
+
+            <Link
+              href="/vendor/register"
+              className="nb-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FFCC29] text-[#18132B] text-[13px] font-extrabold hover:bg-[#2B50EC] hover:text-white self-start md:self-auto"
+            >
+              <Store className="w-4 h-4" strokeWidth={2.4} />
+              <span>List your shop</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={2.4} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="nb-card rounded-2xl p-6 bg-[#FFF8EB]">
+              <div className="w-11 h-11 rounded-2xl bg-[#FFCC29] border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] flex items-center justify-center">
+                <Search className="w-5 h-5 text-[#18132B]" strokeWidth={2.4} />
+              </div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]/60 mt-4">
+                Step 01
+              </p>
+              <h3 className="font-display text-[20px] font-extrabold text-[#18132B] mt-1">
+                Search in your own words
+              </h3>
+              <p className="text-[14px] font-medium text-[#18132B]/75 mt-2 leading-relaxed">
+                Type English, Kannada, or Hindi terms like haalu, mosaru, or
+                samosa. PostGIS ranks every matching shelf by real distance.
+              </p>
+            </div>
+
+            <div className="nb-card rounded-2xl p-6 bg-[#FFF8EB]">
+              <div className="w-11 h-11 rounded-2xl bg-[#10B981] border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] flex items-center justify-center">
+                <MapPin className="w-5 h-5 text-[#18132B]" strokeWidth={2.4} />
+              </div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]/60 mt-4">
+                Step 02
+              </p>
+              <h3 className="font-display text-[20px] font-extrabold text-[#18132B] mt-1">
+                Verify live freshness
+              </h3>
+              <p className="text-[14px] font-medium text-[#18132B]/75 mt-2 leading-relaxed">
+                Every item shows its exact update timestamp and expires to
+                Unconfirmed automatically if a vendor stops confirming stock.
+              </p>
+            </div>
+
+            <div className="nb-card rounded-2xl p-6 bg-[#FFF8EB]">
+              <div className="w-11 h-11 rounded-2xl bg-[#2B50EC] border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] flex items-center justify-center">
+                <MessageCircle className="w-5 h-5 text-white" strokeWidth={2.4} />
+              </div>
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]/60 mt-4">
+                Step 03
+              </p>
+              <h3 className="font-display text-[20px] font-extrabold text-[#18132B] mt-1">
+                Hold for 15 min on WhatsApp
+              </h3>
+              <p className="text-[14px] font-medium text-[#18132B]/75 mt-2 leading-relaxed">
+                Generate a quick pickup code, send the pre-filled WhatsApp ping
+                to the shopkeeper, walk over, and pay at the counter.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-[#18132B] text-white border-t-[2px] border-[#18132B]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 font-display text-[20px] font-extrabold tracking-[-0.03em]">
+            <span>localpulse</span>
+            <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#FF5A36]" />
+            <span className="text-[12px] font-semibold text-white/60 ml-2">
+              Real-time local inventory &amp; pickup
+            </span>
+          </div>
+
+          <div className="flex items-center gap-5 text-[13px] font-bold text-white/80">
+            <Link href="/#discover" className="hover:text-[#FFCC29]">
+              Discover
+            </Link>
+            <Link href="/vendor/register" className="hover:text-[#FFCC29]">
+              For shopkeepers
+            </Link>
+            <Link href="/auth" className="hover:text-[#FFCC29]">
+              Sign in
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

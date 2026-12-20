@@ -9,6 +9,7 @@ from app.ml.search_engine import match_products
 from app.ml.trends import compute_local_search_trends
 from app.models import SearchLog, Shop, User
 from app.services.geo_service import haversine_km
+from app.services.llm_parser import get_cached_vendor_hint
 from app.services.ttl_service import (
     compute_effective_status,
     compute_minutes_since_update,
@@ -42,10 +43,11 @@ def get_vendor_analytics(
     if not shop:
         raise HTTPException(status_code=404, detail="Shop not found")
 
+    # Dynamically scoped around this vendor's own registered PostGIS coordinates
     top_searches = compute_local_search_trends(
         db, shop.latitude, shop.longitude, radius_km=radius_km
     )
-    unmet_clusters, total_missed = cluster_unmet_demand(
+    unmet_clusters, total_missed, clustering_engine = cluster_unmet_demand(
         db, shop.latitude, shop.longitude, radius_km=radius_km
     )
 
@@ -78,14 +80,29 @@ def get_vendor_analytics(
 
     stock_out_impact.sort(key=lambda item: item.estimated_missed_searches, reverse=True)
 
+    action_hint, action_hint_source = get_cached_vendor_hint(
+        db=db,
+        shop_id=shop.id,
+        shop_name=shop.name,
+        clusters=unmet_clusters,
+        stock_outs=[item.model_dump() for item in stock_out_impact],
+        top_searches=top_searches,
+    )
+
     return VendorAnalyticsResponse(
         shop_id=shop.id,
         shop_name=shop.name,
+        shop_lat=float(shop.latitude),
+        shop_lng=float(shop.longitude),
+        radius_km=radius_km,
         profile_views=int(shop.profile_views),
         reliability_score=round(float(shop.reliability_score), 1),
         missed_demand_count=total_missed,
         total_searches_30d=len(local_logs),
         has_seed_data=has_seed_data,
+        clustering_engine=clustering_engine,
+        action_hint=action_hint,
+        action_hint_source=action_hint_source,
         top_local_searches=top_searches,
         unmet_demand_clusters=unmet_clusters,
         stock_out_impact=stock_out_impact,

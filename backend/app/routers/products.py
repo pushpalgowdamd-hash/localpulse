@@ -113,6 +113,8 @@ def create_product(
         name=payload.name.strip(),
         normalized_name=normalize_text(payload.name),
         category=payload.category.strip(),
+        brand=payload.brand.strip() if payload.brand else None,
+        quantity=payload.quantity,
         mrp=payload.mrp,
         offer_price=payload.offer_price,
         is_festival_special=payload.is_festival_special,

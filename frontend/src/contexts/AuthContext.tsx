@@ -24,7 +24,9 @@ interface AuthContextValue {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  signIn: (phone: string, otp: string) => Promise<User>;
+  signIn: (phone: string, otp: string, role?: User["role"]) => Promise<User>;
+  signUp: (payload: { name: string; phone: string; otp: string; role: "customer" | "vendor" }) => Promise<User>;
+  setSession: (token: string, user: User) => void;
   signOut: () => void;
 }
 
@@ -79,14 +81,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(
-    async (phone: string, otp: string): Promise<User> => {
-      const res = await api.login(phone, otp);
+    async (phone: string, otp: string, role?: User["role"]): Promise<User> => {
+      const res = await api.login(phone, otp, role);
       setStoredToken(res.access_token);
       setStoredUser(res.user);
       setToken(res.access_token);
       setUser(res.user);
       queryClient.clear();
       return res.user;
+    },
+    [queryClient]
+  );
+
+  const signUp = useCallback(
+    async (payload: { name: string; phone: string; otp: string; role: "customer" | "vendor" }): Promise<User> => {
+      const res = await api.signup(payload);
+      setStoredToken(res.access_token);
+      setStoredUser(res.user);
+      setToken(res.access_token);
+      setUser(res.user);
+      queryClient.clear();
+      return res.user;
+    },
+    [queryClient]
+  );
+
+  const setSession = useCallback(
+    (nextToken: string, nextUser: User) => {
+      setStoredToken(nextToken);
+      setStoredUser(nextUser);
+      setToken(nextToken);
+      setUser(nextUser);
+      queryClient.clear();
     },
     [queryClient]
   );
@@ -100,7 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient, router]);
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, token, isLoading, signIn, signUp, setSession, signOut }}>
       {children}
     </AuthContext.Provider>
   );

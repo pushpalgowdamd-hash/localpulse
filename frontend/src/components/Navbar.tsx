@@ -2,91 +2,108 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function Navbar() {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
 
-  const navLinks =
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/" || pathname.startsWith("/shop/");
+    if (href === "/vendor") return pathname === "/vendor";
+    if (href === "/analytics") {
+      return pathname === "/analytics" || pathname === "/vendor/analytics";
+    }
+    return pathname.startsWith(href);
+  };
+
+  const centerLinks =
     user?.role === "vendor"
       ? [
           { href: "/", label: "Discover" },
-          { href: "/vendor", label: "Vendor" },
-          { href: "/vendor/analytics", label: "Analytics" },
+          { href: "/vendor", label: "My Shop" },
+          { href: "/analytics", label: "Analytics" },
         ]
       : user?.role === "admin"
       ? [
           { href: "/", label: "Discover" },
           { href: "/admin", label: "Admin" },
+          { href: "/vendor/register", label: "Add Shop" },
         ]
       : [
-          { href: "/", label: "Discover" },
-          { href: "/login", label: "Sign In" },
+          { href: "/#discover", label: "Discover" },
+          { href: "/#how-it-works", label: "How it works" },
+          { href: "/vendor/register", label: "For shopkeepers" },
         ];
 
-  const isActive = (href: string) => {
-    if (href === "/") return pathname === "/" || pathname.startsWith("/shop/");
-    if (href === "/vendor") return pathname === "/vendor";
-    return pathname.startsWith(href);
-  };
-
   return (
-    <header className="sticky top-0 z-40 h-[62px] bg-[#050507]/75 backdrop-blur-xl border-b border-white/[0.08]">
-      <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 h-[72px] bg-[#FFCC29] border-b-[2px] border-[#18132B]">
+      <div className="max-w-[1360px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 group whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 font-display text-[22px] sm:text-[24px] font-extrabold tracking-[-0.04em] text-[#18132B] whitespace-nowrap"
         >
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-          </span>
-          <span className="text-[13px] font-semibold uppercase tracking-[0.16em] text-[#F4F4F5] group-hover:text-white transition-colors">
-            LOCALPULSE
-          </span>
+          <span>localpulse</span>
+          <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#FF5A36] border-[1.5px] border-[#18132B] translate-y-[2px]" />
         </Link>
 
         <nav
-          className="flex items-center bg-[#0A0B0D]/90 border border-white/[0.10] rounded-full p-1 gap-0.5"
-          aria-label="Primary"
+          aria-label="Primary Navigation"
+          className="hidden md:flex items-center gap-1 bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] rounded-full p-1"
         >
-          {navLinks.map((item) => {
-            const active = isActive(item.href);
+          {centerLinks.map((item) => {
+            const active =
+              item.href.startsWith("/#")
+                ? pathname === "/" && item.label === "Discover"
+                : isActive(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative px-3.5 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium transition-colors duration-150 ${
+                className={`px-4 py-1.5 rounded-full text-[13px] font-bold transition-colors ${
                   active
-                    ? "text-[#050507]"
-                    : "text-[#A1A1AA] hover:text-[#F4F4F5]"
+                    ? "bg-[#18132B] text-white"
+                    : "text-[#18132B] hover:bg-[#FFCC29]"
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="navbar-active-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-[#F4F4F5]"
-                  />
-                )}
-                <span className="relative z-10">{item.label}</span>
+                {item.label}
               </Link>
             );
           })}
-
-          {user && (
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.96 }}
-              onClick={signOut}
-              className="px-3.5 sm:px-4 py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium text-[#A1A1AA] hover:text-rose-300 transition-colors"
-            >
-              Sign Out
-            </motion.button>
-          )}
         </nav>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          {user ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#FFF8EB] border-[1.5px] border-[#18132B] text-[11px] font-bold text-[#18132B] capitalize">
+                {user.role}
+              </span>
+              <button
+                type="button"
+                onClick={signOut}
+                className="px-3 py-1.5 rounded-full text-[13px] font-bold text-[#18132B] hover:underline underline-offset-4 whitespace-nowrap"
+              >
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/auth"
+              className="px-3.5 py-2 rounded-full text-[13px] font-bold text-[#18132B] hover:underline underline-offset-4 whitespace-nowrap"
+            >
+              Sign in
+            </Link>
+          )}
+
+          <Link
+            href="/#discover"
+            className="lp-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#18132B] text-white text-[13px] font-bold hover:bg-[#2B50EC] whitespace-nowrap"
+          >
+            <span>Find stock</span>
+            <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.3} />
+          </Link>
+        </div>
       </div>
     </header>
   );

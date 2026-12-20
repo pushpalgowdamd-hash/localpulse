@@ -21,18 +21,18 @@ export function ProtectedRoute({
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      router.replace(`/auth?next=${encodeURIComponent(pathname)}`);
       return;
     }
     if (!allowedRoles.includes(user.role)) {
-      router.replace(`/login?error=forbidden&next=${encodeURIComponent(pathname)}`);
+      router.replace(`/auth?error=forbidden&next=${encodeURIComponent(pathname)}`);
     }
   }, [isLoading, user, allowedRoles, router, pathname]);
 
   if (isLoading || !authorized) {
     return (
-      <div className="min-h-[calc(100vh-62px)] flex items-center justify-center px-4">
-        <div className="rounded-2xl bg-[#111216]/80 backdrop-blur-xl border border-white/[0.08] px-6 py-4 text-[12px] uppercase tracking-[0.1em] text-[#A1A1AA]">
+      <div className="min-h-[calc(100vh-72px)] bg-[#FFF8EB] flex items-center justify-center px-4">
+        <div className="lp-panel rounded-xl px-6 py-4 text-[12px] font-bold uppercase tracking-[0.08em] text-[#18132B]">
           Verifying access...
         </div>
       </div>

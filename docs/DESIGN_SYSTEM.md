@@ -1,26 +1,24 @@
-# UI/UX Design System — Apple / Nike Editorial Standard
+# UI/UX Design System — LocalPulse Tactile Neo-Brutalist Standard
 
-## 1. Aesthetic Philosophy (STRICT ANTI-AI-SLOP)
-This application MUST look like it was crafted by an industrial design team at **Apple**, **Nike**, or **Linear**—NOT a generic AI-generated Tailwind template.
+## 1. Locked Palette
+- **Hero Sun Yellow:** `#FFCC29`
+- **Warm Cream Canvas:** `#FFF8EB`
+- **Pure White Cards:** `#FFFFFF`
+- **Deep Ink (text, borders, hard shadows):** `#18132B`
+- **Royal Blue Highlight:** `#2B50EC`
+- **Coral Accent (logo dot, hovers, Out of Stock):** `#FF5A36`
+- **Fresh Emerald (In Stock / live dot):** `#10B981`
+- **Hot Pink Sticker (promo badges only):** `#EC4899`
 
-### STRICTLY FORBIDDEN:
-- **NO** purple/indigo/blue gradients.
-- **NO** emojis anywhere in the UI. Use crisp `lucide-react` icons with `strokeWidth={1.5}` only where functionally required.
-- **NO** glowing shadows, glassmorphism blobs, animated neon borders, or bouncy hover animations.
-- **NO** generic SaaS marketing hero sections or placeholder banners.
+## 2. Tactile Neo-Brutalist Surfaces
+- Crisp `2px solid #18132B` borders on buttons, pills, inputs, and cards.
+- Hard offset shadows: `4px 4px 0px #18132B` on primary elements, `2px 2px 0px #18132B` on compact badges, `6px 6px 0px #18132B` on hero frames.
+- No dark mode, no neon glows, no blurry purple gradients, no sparkle/4-point-star icons.
 
-## 2. Color Palette (90 / 8 / 2 Discipline)
-- **Canvas & Surfaces (90%):**
-  - Primary Canvas: `#FFFFFF` (Pure White)
-  - Secondary Surface / Recessed Panel: `#F5F5F7` (Apple Alabaster)
-  - Hairline Dividers & Borders: `#E5E5E7` (1px solid)
-- **Typography & Primary Actions (8%):**
-  - Primary Ink / CTA Fill: `#111111` (Obsidian Black) — Primary buttons are solid `#111111` pills (`rounded-full`) with `#FFFFFF` text, hovering to `#2C2C2E`.
-  - Secondary Ink: `#6E6E73` (Neutral Slate)
-  - Muted Metadata: `#86868B`
-- **Functional Status Dots ONLY (2%):**
-  - Display live stock using a **minimal 7px circular status dot + crisp dark text** inside a clean hairline pill (`bg-white border border-[#E5E5E7]`):
-    - `IN_STOCK`: `#16A34A` dot + `"In Stock"`
-    - `LOW_STOCK`: `#D97706` dot + `"Low Stock"`
-    - `UNCONFIRMED`: `#71717A` hollow dot + `"Unconfirmed"`
-    - `OUT_OF_STOCK`: `#DC2626` dot + `"Out of Stock"`
+## 3. Typography
+- Display headings: `Plus Jakarta Sans` (`font-display`)
+- Body & UI: `Inter` (`font-sans`)
+- Always apply `tabular-nums` on prices, distances, reliability scores, and timestamps.
+
+## 4. Location-Agnostic Copy
+- Never hardcode locality names or shop counts. Always populate locality badges, hero counts, and distances dynamically from live browser geolocation + PostGIS `ST_Distance`.
