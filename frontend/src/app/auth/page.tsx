@@ -265,76 +265,82 @@ function AuthContent() {
 
   return (
     <div className="min-h-[calc(100vh-72px)] bg-[#FFF8EB] grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Marigold Brand Panel with Subtle Local Vendor Photo */}
-      <aside className="relative lg:col-span-5 bg-[#FFCC29] border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[#18132B] overflow-hidden p-8 sm:p-12 flex flex-col justify-between">
+      {/* Left Marigold Brand Panel — Soft Blurred & Faded Full-Bleed Photo */}
+      <aside className="relative overflow-hidden bg-[#FFCC29] flex flex-col justify-between p-6 sm:p-8 lg:p-10 lg:col-span-5 border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[#18132B]">
+        {/* Layer 1: Blurred, faded photo */}
         {!bgPhotoFailed && (
           <img
             src="/images/auth-vendor.png"
             alt=""
             aria-hidden="true"
             onError={() => setBgPhotoFailed(true)}
-            className="absolute inset-0 w-full h-full object-cover object-center"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_22%] scale-110 blur-[7px] opacity-55 saturate-[0.7]"
           />
         )}
-        {/* Warm marigold / deep-ink translucent overlay for high readability */}
+
+        {/* Layer 2: Directional marigold fade veil + subtle radial warmth */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#FFCC29]/88 via-[#FFCC29]/80 to-[#18132B]/80"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FFCC29]/[0.82] via-[#FFCC29]/[0.48] to-[#FFCC29]/[0.86]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_42%,transparent_0%,rgba(255,204,41,0.55)_75%)]"
         />
 
+        {/* Layer 3: Foreground editorial content */}
         <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border-[1.5px] border-[#18132B] shadow-[2px_2px_0_#18132B] text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]">
             <MapPin className="w-3.5 h-3.5 text-[#FF5A36]" strokeWidth={2.3} />
             <span>Live Neighborhood Network</span>
           </div>
 
-          <h1 className="font-display text-[36px] sm:text-[42px] font-extrabold tracking-[-0.03em] leading-[1.06] text-[#18132B] mt-6">
+          <h1 className="font-display text-3xl lg:text-4xl font-extrabold leading-tight tracking-tight text-[#18132B] mt-4 lg:mt-6">
             Real shelves, verified by local shopkeepers.
           </h1>
-          <p className="text-[15px] font-semibold text-[#18132B]/90 mt-4 leading-relaxed max-w-md">
-            Sign in to check live availability near your location, reserve items
-            on WhatsApp for 15-minute pickup, or manage your storefront stock
-            and local demand insights.
+          <p className="text-sm lg:text-base font-medium text-[#18132B]/85 max-w-md mt-2.5 lg:mt-4 leading-relaxed">
+            See what&apos;s in stock down the road, hold it on WhatsApp for 15
+            minutes, and skip wasted trips.
           </p>
 
-          <ul className="mt-7 space-y-2.5 text-[14px] font-bold text-[#18132B]">
+          <ul className="hidden lg:block mt-7 space-y-2.5 text-sm font-semibold text-[#18132B]">
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.4} />
-              <span>Exact PostGIS distance sorting from your live location.</span>
+              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
+              <span>Live distance from where you stand</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.4} />
-              <span>Multilingual Gemini search &amp; instant WhatsApp updates.</span>
+              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
+              <span>Search in English, Kannada, or Hindi</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.4} />
-              <span>Secure Google &amp; email authentication powered by Supabase.</span>
+              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
+              <span>Fast 15-minute pickup hold via WhatsApp</span>
             </li>
           </ul>
         </div>
 
-        <div className="relative z-10 mt-10 grid grid-cols-3 gap-3">
-          <div className="rounded-xl bg-[#FFF8EB]/95 border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
-            <p className="font-display text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
+        <div className="relative z-10 mt-5 lg:mt-10 grid grid-cols-3 gap-2.5 lg:gap-3">
+          <div className="rounded-xl bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0_#18132B] p-3 lg:p-3.5">
+            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
               {stats ? stats.total_shops : "—"}
             </p>
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
+            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
               Shops Live
             </p>
           </div>
-          <div className="rounded-xl bg-[#FFF8EB]/95 border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
-            <p className="font-display text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
+          <div className="rounded-xl bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0_#18132B] p-3 lg:p-3.5">
+            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
               {stats ? stats.total_products : "—"}
             </p>
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
+            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
               Indexed Items
             </p>
           </div>
-          <div className="rounded-xl bg-[#FFF8EB]/95 border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
-            <p className="font-display text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
+          <div className="rounded-xl bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0_#18132B] p-3 lg:p-3.5">
+            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
               {stats ? stats.total_searches : "—"}
             </p>
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
+            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
               Searches
             </p>
           </div>
