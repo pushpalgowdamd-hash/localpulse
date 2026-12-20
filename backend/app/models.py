@@ -32,7 +32,10 @@ class User(Base):
 
     id = Column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
     name = Column(String(120), nullable=False)
-    phone = Column(String(20), unique=True, nullable=False)
+    email = Column(String(255), unique=True, nullable=True)
+    phone = Column(String(20), unique=True, nullable=True)
+    avatar_url = Column(Text, nullable=True)
+    supabase_uid = Column(String(128), unique=True, nullable=True)
     role = Column(
         SAEnum("customer", "vendor", "admin", name="user_role"),
         nullable=False,

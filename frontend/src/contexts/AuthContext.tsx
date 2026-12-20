@@ -18,16 +18,20 @@ import {
   setStoredToken,
   setStoredUser,
 } from "@/lib/auth";
+import { getSupabaseClient } from "@/lib/supabase";
 import type { User } from "@/lib/types";
 
 interface AuthContextValue {
   user: User | null;
   token: string | null;
   isLoading: boolean;
-  signIn: (phone: string, otp: string, role?: User["role"]) => Promise<User>;
-  signUp: (payload: { name: string; phone: string; otp: string; role: "customer" | "vendor" }) => Promise<User>;
+  exchangeSupabaseSession: (
+    supabaseAccessToken: string,
+    requestedRole?: "customer" | "vendor",
+    name?: string
+  ) => Promise<User>;
   setSession: (token: string, user: User) => void;
-  signOut: () => void;
+  signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -80,22 +84,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(
-    async (phone: string, otp: string, role?: User["role"]): Promise<User> => {
-      const res = await api.login(phone, otp, role);
-      setStoredToken(res.access_token);
-      setStoredUser(res.user);
-      setToken(res.access_token);
-      setUser(res.user);
-      queryClient.clear();
-      return res.user;
-    },
-    [queryClient]
-  );
-
-  const signUp = useCallback(
-    async (payload: { name: string; phone: string; otp: string; role: "customer" | "vendor" }): Promise<User> => {
-      const res = await api.signup(payload);
+  const exchangeSupabaseSession = useCallback(
+    async (
+      supabaseAccessToken: string,
+      requestedRole?: "customer" | "vendor",
+      name?: string
+    ): Promise<User> => {
+      const res = await api.exchangeSupabaseToken({
+        access_token: supabaseAccessToken,
+        requested_role: requestedRole,
+        name,
+      });
       setStoredToken(res.access_token);
       setStoredUser(res.user);
       setToken(res.access_token);
@@ -117,7 +116,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient]
   );
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
+    try {
+      const supa = getSupabaseClient();
+      if (supa) await supa.auth.signOut();
+    } catch {
+      // ignore supabase sign-out errors when clearing local session
+    }
     clearStoredToken();
     setToken(null);
     setUser(null);
@@ -126,7 +131,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient, router]);
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, signIn, signUp, setSession, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isLoading,
+        exchangeSupabaseSession,
+        setSession,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

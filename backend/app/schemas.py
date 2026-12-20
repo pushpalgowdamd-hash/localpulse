@@ -7,26 +7,10 @@ StockStatus = Literal["IN_STOCK", "LOW_STOCK", "OUT_OF_STOCK", "UNCONFIRMED"]
 ReportStatus = Literal["PENDING", "VERIFIED", "DISMISSED"]
 
 
-class LoginRequest(BaseModel):
-    phone: str = Field(..., min_length=6, max_length=20)
-    otp: str = Field(..., min_length=4, max_length=8)
-    role: Optional[UserRole] = None
-    name: Optional[str] = None
-
-
-class SignupRequest(BaseModel):
-    name: str = Field(..., min_length=2, max_length=120)
-    phone: str = Field(..., min_length=8, max_length=20)
-    otp: str = Field(..., min_length=4, max_length=8)
-    role: Literal["customer", "vendor"] = "customer"
-
-
-class DemoAccountOut(BaseModel):
-    role: UserRole
-    label: str
-    phone: str
-    name: str
-    shop_name: Optional[str] = None
+class SupabaseExchangeRequest(BaseModel):
+    access_token: str = Field(..., min_length=20)
+    requested_role: Optional[Literal["customer", "vendor"]] = "customer"
+    name: Optional[str] = Field(default=None, max_length=120)
 
 
 class PublicStatsOut(BaseModel):
@@ -39,7 +23,9 @@ class PublicStatsOut(BaseModel):
 class UserOut(BaseModel):
     id: str
     name: str
-    phone: str
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    avatar_url: Optional[str] = None
     role: UserRole
     shop_id: Optional[str] = None
 

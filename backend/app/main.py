@@ -7,7 +7,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.database import SessionLocal, engine
 from app.services.gemini_service import evaluate_shop_reliability
-from app.models import Shop, User
+from app.models import Shop
 from app.routers import (
     admin,
     analytics,
@@ -37,27 +37,6 @@ def refresh_reliability_scores():
         db.close()
 
 
-def ensure_demo_customer():
-    """Idempotently seed the configurable demo customer account on startup."""
-    db = SessionLocal()
-    try:
-        phone = (settings.DEMO_CUSTOMER_PHONE or "919800000099").strip()
-        existing = db.query(User).filter(User.phone == phone).first()
-        if not existing:
-            db.add(
-                User(
-                    name=(settings.DEMO_CUSTOMER_NAME or "Demo Customer").strip(),
-                    phone=phone,
-                    role="customer",
-                )
-            )
-            db.commit()
-    except Exception:
-        db.rollback()
-    finally:
-        db.close()
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Fail loudly if Supabase PostgreSQL or PostGIS is unreachable
@@ -68,8 +47,6 @@ async def lifespan(app: FastAPI):
         ).first()
         if not postgis:
             raise RuntimeError("PostGIS extension is not enabled on the Supabase database.")
-
-    ensure_demo_customer()
 
     if not scheduler.running:
         scheduler.add_job(

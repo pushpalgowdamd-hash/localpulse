@@ -5,7 +5,9 @@ export type ReportStatus = "PENDING" | "VERIFIED" | "DISMISSED";
 export interface User {
   id: string;
   name: string;
-  phone: string;
+  email?: string | null;
+  phone?: string | null;
+  avatar_url?: string | null;
   role: UserRole;
   shop_id?: string | null;
 }
@@ -14,14 +16,6 @@ export interface LoginResponse {
   access_token: string;
   token_type: string;
   user: User;
-}
-
-export interface DemoAccount {
-  role: UserRole;
-  label: string;
-  phone: string;
-  name: string;
-  shop_name?: string | null;
 }
 
 export interface PublicStats {

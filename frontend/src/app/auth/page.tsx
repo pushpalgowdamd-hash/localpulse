@@ -6,50 +6,81 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Lock,
+  Mail,
   MapPin,
-  Phone,
-  Shield,
-  ShoppingBag,
   Store,
   User as UserIcon,
 } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
-import type { DemoAccount, UserRole } from "@/lib/types";
+import { getSupabaseClient, isSupabaseAuthConfigured } from "@/lib/supabase";
 
-const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
-  { value: "customer", label: "Customer" },
-  { value: "vendor", label: "Shopkeeper / Vendor" },
-  { value: "admin", label: "Admin" },
-];
+type PublicRole = "customer" | "vendor";
+type AuthMode = "signin" | "signup" | "forgot";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validatePassword(pw: string): string | null {
+  if (pw.length < 8) return "Password must be at least 8 characters.";
+  if (!/[A-Za-z]/.test(pw) || !/\d/.test(pw)) {
+    return "Password must include at least one letter and one number.";
+  }
+  return null;
+}
+
+function friendlyAuthError(msg: string): string {
+  const lower = (msg || "").toLowerCase();
+  if (lower.includes("invalid login credentials")) {
+    return "Incorrect email or password. Please try again.";
+  }
+  if (lower.includes("email not confirmed")) {
+    return "Please confirm your email address first using the link we sent to your inbox.";
+  }
+  if (lower.includes("already registered") || lower.includes("already exists")) {
+    return "An account with this email already exists. Try signing in instead.";
+  }
+  if (lower.includes("rate limit")) {
+    return "Too many attempts. Please wait a moment and try again.";
+  }
+  return msg || "Authentication failed. Please try again.";
+}
 
 function AuthContent() {
-  const { signIn, signUp, user } = useAuth();
+  const { exchangeSupabaseSession, user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
+  const initialRoleParam = searchParams.get("role");
   const forbiddenError = searchParams.get("error") === "forbidden";
 
-  const [role, setRole] = useState<UserRole>(
-    nextPath?.startsWith("/admin")
-      ? "admin"
-      : nextPath?.startsWith("/vendor") || nextPath?.startsWith("/analytics")
+  const [role, setRole] = useState<PublicRole>(
+    initialRoleParam === "vendor" ||
+      nextPath?.startsWith("/vendor") ||
+      nextPath?.startsWith("/analytics")
       ? "vendor"
       : "customer"
   );
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
+  const [mode, setMode] = useState<AuthMode>("signin");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [demoLoadingRole, setDemoLoadingRole] = useState<string | null>(null);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     forbiddenError
-      ? "Your current role does not have permission for that page. Sign in with an authorized account."
+      ? "You do not have permission to open that page with your current account."
       : null
   );
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [bgPhotoFailed, setBgPhotoFailed] = useState(false);
+
+  const supabaseReady = isSupabaseAuthConfigured();
 
   const { data: stats } = useQuery({
     queryKey: ["public-auth-stats"],
@@ -57,238 +88,409 @@ function AuthContent() {
     staleTime: 60_000,
   });
 
-  const { data: demoAccounts = [] } = useQuery({
-    queryKey: ["auth-demo-accounts"],
-    queryFn: api.getDemoAccounts,
-    staleTime: 60_000,
-  });
-
-  const redirectForRole = (loggedRole: UserRole) => {
-    if (loggedRole === "admin") {
-      router.replace(nextPath && nextPath.startsWith("/admin") ? nextPath : "/admin");
-    } else if (loggedRole === "vendor") {
+  const redirectAfterAuth = (loggedUser: { role: string; shop_id?: string | null }) => {
+    if (loggedUser.role === "admin") {
+      router.replace("/admin");
+      return;
+    }
+    if (loggedUser.role === "vendor") {
+      if (!loggedUser.shop_id) {
+        router.replace("/vendor/register");
+        return;
+      }
       router.replace(
         nextPath && (nextPath.startsWith("/vendor") || nextPath.startsWith("/analytics"))
           ? nextPath
           : "/vendor"
       );
-    } else {
-      router.replace(nextPath && nextPath.startsWith("/shop") ? nextPath : "/");
+      return;
+    }
+    router.replace(nextPath && nextPath.startsWith("/shop") ? nextPath : "/");
+  };
+
+  const handleGoogleSignIn = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setErrorMsg(
+        "Google sign-in is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+      );
+      return;
+    }
+
+    setIsGoogleLoading(true);
+    try {
+      try {
+        window.sessionStorage.setItem("lp_oauth_role", role);
+        if (nextPath) window.sessionStorage.setItem("lp_oauth_next", nextPath);
+      } catch {
+        // ignore storage errors
+      }
+      const redirectTo = `${window.location.origin}/auth/callback?role=${encodeURIComponent(role)}${
+        nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""
+      }`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) {
+        setErrorMsg(friendlyAuthError(error.message));
+        setIsGoogleLoading(false);
+      }
+    } catch (err) {
+      setErrorMsg(friendlyAuthError((err as Error).message));
+      setIsGoogleLoading(false);
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setInfoMsg(null);
 
-    const cleanPhone = phone.trim();
-    const cleanOtp = otp.trim();
-    if (cleanPhone.length < 8) {
-      setErrorMsg("Enter a valid phone number (at least 8 digits).");
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setErrorMsg(
+        "Email authentication is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
+      );
       return;
     }
-    if (cleanOtp.length < 4) {
-      setErrorMsg("Enter the verification OTP (demo: 123456).");
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(cleanEmail)) {
+      setErrorMsg("Enter a valid email address.");
       return;
     }
-    if (mode === "signup" && name.trim().length < 2) {
-      setErrorMsg("Enter your full name to create an account.");
+
+    if (mode === "forgot") {
+      setIsSubmitting(true);
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${window.location.origin}/auth/reset-password`,
+        });
+        if (error) {
+          setErrorMsg(friendlyAuthError(error.message));
+        } else {
+          setInfoMsg(
+            "Password reset link sent. Check your inbox (and spam folder) to choose a new password."
+          );
+        }
+      } catch (err) {
+        setErrorMsg(friendlyAuthError((err as Error).message));
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
+    if (mode === "signup") {
+      if (fullName.trim().length < 2) {
+        setErrorMsg("Enter your full name.");
+        return;
+      }
+      const pwError = validatePassword(password);
+      if (pwError) {
+        setErrorMsg(pwError);
+        return;
+      }
+    } else if (!password) {
+      setErrorMsg("Enter your password.");
       return;
     }
 
     setIsSubmitting(true);
     try {
       if (mode === "signup") {
-        if (role === "admin") {
-          setErrorMsg("Administrator accounts cannot be self-registered.");
-          setIsSubmitting(false);
+        const callbackUrl = `${window.location.origin}/auth/callback?role=${encodeURIComponent(role)}${
+          nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""
+        }`;
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: {
+            emailRedirectTo: callbackUrl,
+            data: {
+              full_name: fullName.trim(),
+              requested_role: role,
+            },
+          },
+        });
+        if (error) {
+          setErrorMsg(friendlyAuthError(error.message));
           return;
         }
-        const created = await signUp({
-          name: name.trim(),
-          phone: cleanPhone,
-          otp: cleanOtp,
-          role,
-        });
-        redirectForRole(created.role);
+        if (data.session?.access_token) {
+          const syncedUser = await exchangeSupabaseSession(
+            data.session.access_token,
+            role,
+            fullName.trim()
+          );
+          redirectAfterAuth(syncedUser);
+        } else {
+          setInfoMsg(
+            `Confirmation link sent to ${cleanEmail}. Verify your email, then return here to sign in.`
+          );
+          setMode("signin");
+          setPassword("");
+        }
       } else {
-        const loggedUser = await signIn(cleanPhone, cleanOtp, role);
-        redirectForRole(loggedUser.role);
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (error) {
+          setErrorMsg(friendlyAuthError(error.message));
+          return;
+        }
+        if (!data.session?.access_token) {
+          setErrorMsg("Could not establish a verified session. Please try again.");
+          return;
+        }
+        const syncedUser = await exchangeSupabaseSession(
+          data.session.access_token,
+          role
+        );
+        redirectAfterAuth(syncedUser);
       }
     } catch (err) {
-      setErrorMsg((err as Error).message || "Authentication failed.");
+      setErrorMsg(friendlyAuthError((err as Error).message));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleQuickDemo = async (acc: DemoAccount) => {
-    setErrorMsg(null);
-    setDemoLoadingRole(acc.role);
-    try {
-      const loggedUser = await signIn(acc.phone, "123456", acc.role);
-      redirectForRole(loggedUser.role);
-    } catch (err) {
-      setErrorMsg((err as Error).message || "Demo sign-in failed.");
-    } finally {
-      setDemoLoadingRole(null);
-    }
-  };
-
   return (
     <div className="min-h-[calc(100vh-72px)] bg-[#FFF8EB] grid grid-cols-1 lg:grid-cols-12">
-      {/* Left Marigold Brand Panel */}
-      <aside className="lg:col-span-5 bg-[#FFCC29] border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[#18132B] p-8 sm:p-12 flex flex-col justify-between">
-        <div>
+      {/* Left Marigold Brand Panel with Subtle Local Vendor Photo */}
+      <aside className="relative lg:col-span-5 bg-[#FFCC29] border-b-[1.5px] lg:border-b-0 lg:border-r-[1.5px] border-[#18132B] overflow-hidden p-8 sm:p-12 flex flex-col justify-between">
+        {!bgPhotoFailed && (
+          <img
+            src="/images/auth-vendor.png"
+            alt=""
+            aria-hidden="true"
+            onError={() => setBgPhotoFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
+        )}
+        {/* Warm marigold / deep-ink translucent overlay for high readability */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#FFCC29]/88 via-[#FFCC29]/80 to-[#18132B]/80"
+        />
+
+        <div className="relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]">
             <MapPin className="w-3.5 h-3.5 text-[#FF5A36]" strokeWidth={2.3} />
             <span>Live Neighborhood Network</span>
           </div>
 
-          <h1 className="font-display text-[36px] sm:text-[44px] font-extrabold tracking-[-0.03em] leading-[1.05] text-[#18132B] mt-6">
-            One account for shoppers, merchants, and trust admins.
+          <h1 className="font-display text-[36px] sm:text-[42px] font-extrabold tracking-[-0.03em] leading-[1.06] text-[#18132B] mt-6">
+            Real shelves, verified by local shopkeepers.
           </h1>
-          <p className="text-[15px] font-medium text-[#18132B]/80 mt-4 leading-relaxed max-w-md">
-            Check real-time shelf availability, hold essentials for 15-minute
-            pickup on WhatsApp, or manage stock and local demand analytics for
-            your own shop.
+          <p className="text-[15px] font-semibold text-[#18132B]/90 mt-4 leading-relaxed max-w-md">
+            Sign in to check live availability near your location, reserve items
+            on WhatsApp for 15-minute pickup, or manage your storefront stock
+            and local demand insights.
           </p>
 
-          <ul className="mt-8 space-y-3 text-[14px] font-semibold text-[#18132B]">
+          <ul className="mt-7 space-y-2.5 text-[14px] font-bold text-[#18132B]">
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
-              <span>Real PostGIS distance sorting from your live GPS location.</span>
+              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.4} />
+              <span>Exact PostGIS distance sorting from your live location.</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
-              <span>Multilingual search &amp; WhatsApp updates with fast LLM fallback.</span>
+              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.4} />
+              <span>Multilingual Gemini search &amp; instant WhatsApp updates.</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
-              <span>Role-isolated JWT sessions scoped strictly to your permissions.</span>
+              <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.4} />
+              <span>Secure Google &amp; email authentication powered by Supabase.</span>
             </li>
           </ul>
         </div>
 
-        {/* Live DB-Driven Counts */}
-        <div className="mt-10 grid grid-cols-3 gap-3">
-          <div className="rounded-xl bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
+        <div className="relative z-10 mt-10 grid grid-cols-3 gap-3">
+          <div className="rounded-xl bg-[#FFF8EB]/95 border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
             <p className="font-display text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
               {stats ? stats.total_shops : "—"}
             </p>
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65 mt-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
               Shops Live
             </p>
           </div>
-          <div className="rounded-xl bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
+          <div className="rounded-xl bg-[#FFF8EB]/95 border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
             <p className="font-display text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
               {stats ? stats.total_products : "—"}
             </p>
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65 mt-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
               Indexed Items
             </p>
           </div>
-          <div className="rounded-xl bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
+          <div className="rounded-xl bg-[#FFF8EB]/95 border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] p-3.5">
             <p className="font-display text-[24px] font-extrabold text-[#18132B] tabular-nums leading-none">
               {stats ? stats.total_searches : "—"}
             </p>
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65 mt-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70 mt-1.5">
               Searches
             </p>
           </div>
         </div>
       </aside>
 
-      {/* Right Auth Form Card */}
+      {/* Right Clean Auth Form Card */}
       <main className="lg:col-span-7 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-[480px] lp-panel rounded-2xl p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-3">
+        <div className="w-full max-w-[460px] bg-white border-[1.5px] border-[#18132B] shadow-[3px_3px_0px_#18132B] rounded-2xl p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-display text-[24px] font-extrabold tracking-[-0.02em] text-[#18132B]">
-                {mode === "login" ? "Sign in" : "Create account"}
+                {mode === "signin"
+                  ? "Sign in to LocalPulse"
+                  : mode === "signup"
+                  ? "Create your account"
+                  : "Reset your password"}
               </h2>
               <p className="text-[13px] font-medium text-[#18132B]/65 mt-0.5">
-                {mode === "login"
-                  ? "Select your role and authenticate with OTP."
-                  : "Join as a customer or shopkeeper in seconds."}
+                {mode === "signin"
+                  ? "Continue with Google or your email address."
+                  : mode === "signup"
+                  ? "Start shopping locally or list your shop."
+                  : "We will email you a secure password reset link."}
               </p>
             </div>
-
-            {/* Login / Sign Up Switch */}
-            <div className="inline-flex rounded-lg border-[1.5px] border-[#18132B] bg-[#FFF8EB] p-0.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("login");
-                  setErrorMsg(null);
-                }}
-                className={`px-3 py-1 rounded-md text-[12px] font-bold transition-colors ${
-                  mode === "login" ? "bg-[#18132B] text-white" : "text-[#18132B]"
-                }`}
-              >
-                Login
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("signup");
-                  if (role === "admin") setRole("customer");
-                  setErrorMsg(null);
-                }}
-                className={`px-3 py-1 rounded-md text-[12px] font-bold transition-colors ${
-                  mode === "signup" ? "bg-[#18132B] text-white" : "text-[#18132B]"
-                }`}
-              >
-                Sign Up
-              </button>
-            </div>
           </div>
+
+          {!supabaseReady && (
+            <div className="mt-4 rounded-lg border-[1.5px] border-[#18132B] bg-[#FEF3C7] px-3.5 py-2.5 text-[12px] font-semibold text-[#92400E]">
+              Supabase Auth keys are missing in this environment. Set{" "}
+              <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+              <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>.
+            </div>
+          )}
 
           {user && (
             <div className="mt-4 rounded-lg bg-[#FFF8EB] border-[1.5px] border-[#18132B] px-3.5 py-2.5 text-[12px] font-medium text-[#18132B]">
               Signed in as{" "}
               <span className="font-extrabold">
-                {user.name} ({user.role})
+                {user.email || user.name}
               </span>
             </div>
           )}
 
-          {/* Segmented Role Switcher */}
-          <div className="mt-6">
-            <span className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65 mb-2">
-              Account Role
-            </span>
-            <div className="grid grid-cols-3 gap-1.5 bg-[#FFF8EB] border-[1.5px] border-[#18132B] rounded-xl p-1">
-              {ROLE_OPTIONS.filter((opt) => mode === "login" || opt.value !== "admin").map(
-                (opt) => {
-                  const active = role === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        setRole(opt.value);
-                        setErrorMsg(null);
-                      }}
-                      className={`py-2 px-2 rounded-lg text-[12px] font-bold transition-colors truncate ${
-                        active
-                          ? "bg-[#18132B] text-white"
-                          : "text-[#18132B]/75 hover:bg-[#FFCC29]/50 hover:text-[#18132B]"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                }
-              )}
-            </div>
-          </div>
+          {mode !== "forgot" && (
+            <>
+              {/* Public Role Switcher: Customer | Shopkeeper ONLY */}
+              <div className="mt-5">
+                <span className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65 mb-2">
+                  I am a
+                </span>
+                <div className="grid grid-cols-2 gap-1.5 bg-[#FFF8EB] border-[1.5px] border-[#18132B] rounded-xl p-1">
+                  <button
+                    type="button"
+                    onClick={() => setRole("customer")}
+                    className={`py-2 px-3 rounded-lg text-[13px] font-bold transition-colors ${
+                      role === "customer"
+                        ? "bg-[#18132B] text-white"
+                        : "text-[#18132B]/75 hover:bg-[#FFCC29]/50 hover:text-[#18132B]"
+                    }`}
+                  >
+                    Customer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRole("vendor")}
+                    className={`py-2 px-3 rounded-lg text-[13px] font-bold transition-colors ${
+                      role === "vendor"
+                        ? "bg-[#18132B] text-white"
+                        : "text-[#18132B]/75 hover:bg-[#FFCC29]/50 hover:text-[#18132B]"
+                    }`}
+                  >
+                    Shopkeeper
+                  </button>
+                </div>
+              </div>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {/* Primary Google OAuth Button */}
+              <button
+                type="button"
+                disabled={isGoogleLoading || isSubmitting}
+                onClick={handleGoogleSignIn}
+                className="lp-btn mt-5 w-full h-11 rounded-lg bg-white text-[#18132B] text-[14px] font-bold hover:bg-[#FFF8EB] inline-flex items-center justify-center gap-2.5 disabled:opacity-50"
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                  />
+                </svg>
+                <span>{isGoogleLoading ? "Redirecting to Google..." : "Continue with Google"}</span>
+              </button>
+
+              {/* Divider */}
+              <div className="my-5 flex items-center gap-3">
+                <span className="h-[1px] flex-1 bg-[#18132B]/15" />
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/50">
+                  Or with email
+                </span>
+                <span className="h-[1px] flex-1 bg-[#18132B]/15" />
+              </div>
+
+              {/* Sign In / Sign Up Tabs */}
+              <div className="grid grid-cols-2 border-b-[1.5px] border-[#18132B]/15 mb-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signin");
+                    setErrorMsg(null);
+                    setInfoMsg(null);
+                  }}
+                  className={`pb-2.5 text-[13px] font-bold border-b-[2px] transition-colors ${
+                    mode === "signin"
+                      ? "border-[#2B50EC] text-[#18132B]"
+                      : "border-transparent text-[#18132B]/55 hover:text-[#18132B]"
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signup");
+                    setErrorMsg(null);
+                    setInfoMsg(null);
+                  }}
+                  className={`pb-2.5 text-[13px] font-bold border-b-[2px] transition-colors ${
+                    mode === "signup"
+                      ? "border-[#2B50EC] text-[#18132B]"
+                      : "border-transparent text-[#18132B]/55 hover:text-[#18132B]"
+                  }`}
+                >
+                  Sign Up
+                </button>
+              </div>
+            </>
+          )}
+
+          <form onSubmit={handleEmailSubmit} className="space-y-4">
             {mode === "signup" && (
               <div>
                 <label
-                  htmlFor="auth-name"
+                  htmlFor="auth-fullname"
                   className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70"
                 >
                   Full Name
@@ -299,12 +501,13 @@ function AuthContent() {
                     strokeWidth={2}
                   />
                   <input
-                    id="auth-name"
+                    id="auth-fullname"
                     type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Your name"
-                    className="lp-input w-full h-11 pl-10 pr-3.5 rounded-lg text-[14px] font-semibold"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Your full name"
+                    autoComplete="name"
+                    className="lp-input w-full h-11 pl-10 pr-3.5 rounded-lg text-[14px] font-medium"
                     required
                   />
                 </div>
@@ -313,54 +516,84 @@ function AuthContent() {
 
             <div>
               <label
-                htmlFor="auth-phone"
+                htmlFor="auth-email"
                 className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70"
               >
-                Phone Number
+                Email Address
               </label>
               <div className="relative mt-1.5">
-                <Phone
+                <Mail
                   className="w-4 h-4 text-[#18132B]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={2}
                 />
                 <input
-                  id="auth-phone"
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="9198XXXXXXXX"
-                  className="lp-input w-full h-11 pl-10 pr-3.5 rounded-lg text-[14px] font-semibold tabular-nums"
+                  id="auth-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  className="lp-input w-full h-11 pl-10 pr-3.5 rounded-lg text-[14px] font-medium"
                   required
                 />
               </div>
             </div>
 
-            <div>
-              <label
-                htmlFor="auth-otp"
-                className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70"
-              >
-                One-Time Passcode (OTP)
-              </label>
-              <div className="relative mt-1.5">
-                <Lock
-                  className="w-4 h-4 text-[#18132B]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  strokeWidth={2}
-                />
-                <input
-                  id="auth-otp"
-                  type="password"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  placeholder="123456"
-                  className="lp-input w-full h-11 pl-10 pr-3.5 rounded-lg text-[14px] font-semibold tabular-nums"
-                  required
-                />
+            {mode !== "forgot" && (
+              <div>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="auth-password"
+                    className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70"
+                  >
+                    Password
+                  </label>
+                  {mode === "signin" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode("forgot");
+                        setErrorMsg(null);
+                        setInfoMsg(null);
+                      }}
+                      className="text-[11px] font-bold text-[#2B50EC] hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative mt-1.5">
+                  <Lock
+                    className="w-4 h-4 text-[#18132B]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={2}
+                  />
+                  <input
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      mode === "signup" ? "Min 8 chars, letter + number" : "Enter password"
+                    }
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    className="lp-input w-full h-11 pl-10 pr-10 rounded-lg text-[14px] font-medium"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#18132B]/55 hover:text-[#18132B]"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" strokeWidth={2} />
+                    ) : (
+                      <Eye className="w-4 h-4" strokeWidth={2} />
+                    )}
+                  </button>
+                </div>
               </div>
-              <p className="text-[11px] font-medium text-[#18132B]/55 mt-1">
-                Demo environment OTP: <span className="font-bold tabular-nums">123456</span>
-              </p>
-            </div>
+            )}
 
             {errorMsg && (
               <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border-[1.5px] border-[#18132B] bg-[#FEE2E2] p-3">
@@ -368,80 +601,60 @@ function AuthContent() {
               </p>
             )}
 
+            {infoMsg && (
+              <p className="text-[12px] font-semibold text-[#065F46] rounded-lg border-[1.5px] border-[#18132B] bg-[#D1FAE5] p-3">
+                {infoMsg}
+              </p>
+            )}
+
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isGoogleLoading}
               className="lp-btn w-full h-11 rounded-lg bg-[#2B50EC] text-white text-[14px] font-bold hover:bg-[#18132B] inline-flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <span>
                 {isSubmitting
-                  ? "Verifying..."
-                  : mode === "login"
-                  ? `Sign in as ${role === "vendor" ? "Vendor" : role === "admin" ? "Admin" : "Customer"}`
-                  : `Create ${role === "vendor" ? "Vendor" : "Customer"} Account`}
+                  ? "Please wait..."
+                  : mode === "signin"
+                  ? "Sign In"
+                  : mode === "signup"
+                  ? "Create Account"
+                  : "Send Reset Link"}
               </span>
               <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
             </button>
+
+            {mode === "forgot" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signin");
+                  setErrorMsg(null);
+                  setInfoMsg(null);
+                }}
+                className="w-full text-[12px] font-bold text-[#18132B]/70 hover:text-[#18132B] underline underline-offset-4"
+              >
+                Back to Sign In
+              </button>
+            )}
           </form>
 
-          {/* One-Click Quick Demo Access (All 3 Roles, Backend-Issued Real JWTs) */}
-          <div className="mt-6 pt-5 border-t-[1.5px] border-[#18132B]/15">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65">
-                Quick Demo Access
+          {role === "vendor" && mode !== "forgot" && (
+            <p className="mt-5 pt-4 border-t-[1.5px] border-[#18132B]/12 text-[12px] font-medium text-[#18132B]/65 flex items-start gap-2">
+              <Store className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" strokeWidth={2.2} />
+              <span>
+                New shopkeepers are guided through storefront setup right after
+                signing in.
               </span>
-              <span className="text-[11px] font-medium text-[#18132B]/50">
-                Issues real JWT
-              </span>
-            </div>
+            </p>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {(demoAccounts.length > 0
-                ? demoAccounts
-                : [
-                    { role: "customer" as const, label: "Try as Customer", phone: "919800000099", name: "Demo Customer" },
-                    { role: "vendor" as const, label: "Try as Vendor", phone: "919800000005", name: "Demo Vendor" },
-                    { role: "admin" as const, label: "Try as Admin", phone: "919999999999", name: "Admin" },
-                  ]
-              ).map((acc) => {
-                const isBusy = demoLoadingRole === acc.role;
-                const Icon =
-                  acc.role === "customer"
-                    ? ShoppingBag
-                    : acc.role === "vendor"
-                    ? Store
-                    : Shield;
-                const bgClass =
-                  acc.role === "customer"
-                    ? "bg-[#10B981]/15 hover:bg-[#10B981] text-[#18132B]"
-                    : acc.role === "vendor"
-                    ? "bg-[#FFCC29]/35 hover:bg-[#FFCC29] text-[#18132B]"
-                    : "bg-[#FFF8EB] hover:bg-[#18132B] hover:text-white text-[#18132B]";
-                return (
-                  <button
-                    key={acc.role}
-                    type="button"
-                    disabled={demoLoadingRole !== null}
-                    onClick={() => handleQuickDemo(acc)}
-                    className={`lp-btn py-2.5 px-2.5 rounded-lg text-[12px] font-bold flex flex-col items-center justify-center gap-1 disabled:opacity-50 ${bgClass}`}
-                  >
-                    <Icon className="w-4 h-4" strokeWidth={2.1} />
-                    <span className="whitespace-nowrap">
-                      {isBusy ? "Signing in..." : acc.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-5 pt-4 border-t-[1.5px] border-[#18132B]/15 text-center">
+          <div className="mt-4 text-center">
             <Link
-              href="/vendor/register"
-              className="text-[12px] font-bold text-[#2B50EC] hover:text-[#18132B] underline underline-offset-4 inline-flex items-center gap-1"
+              href="/"
+              className="text-[12px] font-semibold text-[#18132B]/60 hover:text-[#18132B]"
             >
-              <Store className="w-3.5 h-3.5" strokeWidth={2.2} />
-              <span>Own a neighborhood shop? Open vendor onboarding</span>
+              Continue browsing nearby stock
             </Link>
           </div>
         </div>

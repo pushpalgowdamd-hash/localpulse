@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 
-from app.auth import create_access_token
+from app.auth import create_access_token, get_current_user_optional
 from app.database import get_db
 from app.services.gemini_service import (
     GeminiUnavailableError,
@@ -321,7 +321,11 @@ def get_nearby_shops(
 
 
 @router.post("/register", response_model=ShopRegisterResponse, status_code=status.HTTP_201_CREATED)
-def register_vendor_shop(payload: ShopRegisterRequest, db: Session = Depends(get_db)):
+def register_vendor_shop(
+    payload: ShopRegisterRequest,
+    db: Session = Depends(get_db),
+    current_user: User | None = Depends(get_current_user_optional),
+):
     clean_phone = _normalize_phone(payload.phone)
     clean_wa = _normalize_phone(payload.whatsapp_number or payload.phone)
     clean_name = payload.name.strip()
@@ -333,26 +337,43 @@ def register_vendor_shop(payload: ShopRegisterRequest, db: Session = Depends(get
             detail="A shop with this name is already registered.",
         )
 
-    existing_user = db.query(User).filter(User.phone == clean_phone).first()
-    if existing_user:
-        if existing_user.role == "vendor":
-            linked = db.query(Shop).filter(Shop.vendor_id == existing_user.id).first()
-            if linked:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="This phone number is already linked to a registered shop.",
-                )
-        user = existing_user
-        user.role = "vendor"
-        user.name = payload.owner_name.strip()
+    if current_user is not None:
+        linked = db.query(Shop).filter(Shop.vendor_id == current_user.id).first()
+        if linked:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Your account already has a registered shop.",
+            )
+        user = current_user
+        if user.role != "admin":
+            user.role = "vendor"
+        if not user.phone:
+            phone_owner = db.query(User).filter(User.phone == clean_phone, User.id != user.id).first()
+            if not phone_owner:
+                user.phone = clean_phone
+        if payload.owner_name.strip():
+            user.name = payload.owner_name.strip()
     else:
-        user = User(
-            name=payload.owner_name.strip(),
-            phone=clean_phone,
-            role="vendor",
-        )
-        db.add(user)
-        db.flush()
+        existing_user = db.query(User).filter(User.phone == clean_phone).first()
+        if existing_user:
+            if existing_user.role == "vendor":
+                linked = db.query(Shop).filter(Shop.vendor_id == existing_user.id).first()
+                if linked:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="This phone number is already linked to a registered shop.",
+                    )
+            user = existing_user
+            user.role = "vendor"
+            user.name = payload.owner_name.strip()
+        else:
+            user = User(
+                name=payload.owner_name.strip(),
+                phone=clean_phone,
+                role="vendor",
+            )
+            db.add(user)
+            db.flush()
 
     clean_photos = [u.strip() for u in (payload.photo_urls or []) if isinstance(u, str) and u.strip()][:8]
     shop = Shop(
@@ -391,7 +412,9 @@ def register_vendor_shop(payload: ShopRegisterRequest, db: Session = Depends(get
     user_out = UserOut(
         id=user.id,
         name=user.name,
+        email=user.email,
         phone=user.phone,
+        avatar_url=user.avatar_url,
         role=user.role,
         shop_id=shop.id,
     )

@@ -4,7 +4,6 @@ import type {
   ConfirmAllResponse,
   CreateProductPayload,
   DbHealth,
-  DemoAccount,
   LoginResponse,
   PhotoUploadResponse,
   Product,
@@ -19,7 +18,6 @@ import type {
   StockReport,
   StockReportPayload,
   User,
-  UserRole,
   VendorAnalytics,
   WhatsappLog,
   WhatsappWebhookPayload,
@@ -120,22 +118,15 @@ export const api = {
     return request<DbHealth>("/health/db");
   },
 
-  login(phone: string, otp: string, role?: UserRole) {
-    return request<LoginResponse>("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ phone, otp, ...(role ? { role } : {}) }),
-    });
-  },
-
-  signup(payload: { name: string; phone: string; otp: string; role: "customer" | "vendor" }) {
-    return request<LoginResponse>("/auth/signup", {
+  exchangeSupabaseToken(payload: {
+    access_token: string;
+    requested_role?: "customer" | "vendor";
+    name?: string;
+  }) {
+    return request<LoginResponse>("/auth/supabase-exchange", {
       method: "POST",
       body: JSON.stringify(payload),
     });
-  },
-
-  getDemoAccounts() {
-    return request<DemoAccount[]>("/auth/demo-accounts");
   },
 
   getPublicStats() {

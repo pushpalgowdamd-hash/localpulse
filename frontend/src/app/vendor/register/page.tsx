@@ -14,6 +14,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useRef, useState } from "react";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
 
@@ -54,7 +55,7 @@ const STEPS = [
   { num: 3 as const, label: "Shop Photos" },
 ];
 
-export default function VendorRegisterPage() {
+function VendorRegisterContent() {
   const router = useRouter();
   const { setSession } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -518,5 +519,13 @@ export default function VendorRegisterPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function VendorRegisterPage() {
+  return (
+    <ProtectedRoute allowedRoles={["vendor", "admin"]}>
+      <VendorRegisterContent />
+    </ProtectedRoute>
   );
 }
