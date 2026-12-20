@@ -25,13 +25,13 @@ import { api, formatDistance, formatINR, formatMinutesAgo } from "@/lib/api";
 import { getCategoryTint, getProductPhoto } from "@/lib/productPhotos";
 import type { Product, ShopSummary } from "@/lib/types";
 
-const MapLibreMap3D = dynamic(
-  () => import("@/components/MapLibreMap3D").then((mod) => mod.MapLibreMap3D),
+const MapView = dynamic(
+  () => import("@/components/MapView").then((mod) => mod.MapView),
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full min-h-[420px] rounded-[24px] border-[2px] border-[#18132B] bg-[#FFF8EB] shadow-[6px_6px_0px_#18132B] flex items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]">
-        Loading 3D map...
+      <div className="w-full h-full min-h-[420px] rounded-[28px] border-[2.5px] border-[#18132B] bg-[#E8F4E5] shadow-[6px_6px_0px_#18132B] flex items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]">
+        Loading 3D Snap Map...
       </div>
     ),
   }
@@ -281,7 +281,7 @@ export default function DiscoverPage() {
               transition={{ duration: 0.35, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6 h-[420px] sm:h-[480px] lg:h-[510px]"
             >
-              <MapLibreMap3D
+              <MapView
                 shops={shops}
                 userLat={location.lat}
                 userLng={location.lng}
