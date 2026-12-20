@@ -157,7 +157,10 @@ function VendorConsoleContent() {
       queryClient.invalidateQueries({ queryKey: ["vendor-shop-detail", shopId] });
       queryClient.invalidateQueries({ queryKey: ["whatsapp-logs", shopId] });
       queryClient.invalidateQueries({ queryKey: ["nearby-shops"] });
-      if (res.matched) showToast(res.bot_reply);
+      if (res.matched) {
+        const srcTag = res.parser_source ? ` [${res.parser_source}]` : "";
+        showToast(`${res.bot_reply}${srcTag}`);
+      }
     },
   });
 
@@ -281,7 +284,7 @@ function VendorConsoleContent() {
               </span>
             </div>
             <span className="text-[11px] font-semibold text-[#18132B]/60">
-              Multilingual Parser · Gemini 3.5 Flash Lite → OpenRouter → RapidFuzz
+              Powered by Gemini 3.5 Flash-Lite
             </span>
           </div>
 
@@ -334,7 +337,7 @@ function VendorConsoleContent() {
                 </span>
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white border border-[#18132B]/40 text-[#18132B]/75">
-                    {lastWebhookReply.parser_source || "rapidfuzz"}
+                    {lastWebhookReply.ai_source || lastWebhookReply.parser_source || "gemini-3.5-flash-lite"}
                   </span>
                   {lastWebhookReply.parsed_status && (
                     <StockIndicator status={lastWebhookReply.parsed_status} compact />

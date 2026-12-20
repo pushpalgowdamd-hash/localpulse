@@ -20,7 +20,7 @@
 - **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS, TanStack React Query, Framer Motion, Leaflet / React-Leaflet, Recharts, PWA Manifest (`frontend/public/manifest.json`). Hosted on **Vercel**.
 - **Backend**: FastAPI (Python), Uvicorn, SQLAlchemy 2.0, Pydantic v2, PyJWT, APScheduler, `psycopg[binary]`. Hosted on **Render**.
 - **Database**: **Supabase PostgreSQL 17 + PostGIS 3.3.7** (`GEOGRAPHY(Point, 4326)` with GIST spatial index `idx_shops_location`).
-- **ML / NLP Engine**: `scikit-learn`, `rapidfuzz`, `numpy`, `pandas`.
+- **AI Intelligence Layer**: Unified **Gemini 3.5 Flash-Lite** (`google-genai` Interactions API) in `backend/app/services/gemini_service.py` with PostgreSQL `vendor_ai_cache`.
 
 ---
 
@@ -31,7 +31,7 @@
 - `/shop/[id]` (`shop/[id]/page.tsx`) — Next.js dynamic bracket route matching any shop UUID. Displays live product inventory, `"Updated Xm ago"` timestamps, WhatsApp 15-minute reservation modal, and GPS-verified stock mismatch reporting.
 - `/login` (`login/page.tsx`) — Phone + OTP authentication with collapsible **Judge Demo Access** helper (`Vendor: Shree Guna Store`, `Vendor: Haryana Jalebi Centre`, `Admin`).
 - `/vendor` (`vendor/page.tsx`) — Protected vendor console (`require_vendor`) strictly scoped to `user.shop_id`. Includes `Confirm All Stock`, `Add Item / Offer`, segmented `In | Low | Out` toggles, and **WhatsApp Quick Update** webhook console + live log feed.
-- `/vendor/analytics` (`vendor/analytics/page.tsx`) — Protected vendor analytics scoped to `user.shop_id`: animated KPIs, Recharts bar chart (`Top Local Searches`), DBSCAN `Unmet Demand`, and `Stock-Out & Expired Item Impact`.
+- `/analytics` & `/vendor/analytics` (`AnalyticsDashboard.tsx`) — Protected vendor analytics scoped to `user.shop_id`: KPIs, Recharts bar chart (`Top Local Searches`), **Gemini Demand Grouping** (`Unmet Demand`), cached **Vendor Action Hint**, and `Stock-Out & Expired Item Impact`.
 - `/admin` (`admin/page.tsx`) — Protected admin portal (`require_admin`) with live `PostgreSQL / PostGIS` health strip (`/api/v1/health/db`), stock report moderation, and shop verification directory.
 
 ### Key Components & Libraries (`frontend/src/`)
@@ -67,7 +67,7 @@
 
 ### Services (`backend/app/services/`)
 - `ttl_service.py` — Computes `effective_status = 'UNCONFIRMED'` when `(now - last_updated_at) > ttl_hours`.
-- `whatsapp_parser.py` — RapidFuzz + regex + multilingual synonym parser (`"curd, 2 packets left"` → `LOW_STOCK`, `"haalu out"` → `OUT_OF_STOCK`).
+- `gemini_service.py` — Unified **Gemini 3.5 Flash-Lite** parser, search matcher, trust scorer, and demand analytics engine (`"curd, 2 packets left"` → `LOW_STOCK`, `"haalu out"` → `OUT_OF_STOCK`).
 - `whatsapp_service.py` — Builds pre-filled `https://wa.me/` reservation URLs.
 - `geo_service.py` — Haversine distance calculations for GPS report verification and ML radius filtering.
 
@@ -85,16 +85,15 @@ Tables defined in `docs/SCHEMA.sql` and seeded idempotently via `scripts/seed_su
 
 ---
 
-## 6. Machine Learning & NLP Algorithms (`backend/app/ml/`)
-1. **Multilingual & Fuzzy Product Search (`search_engine.py`)**:
-   - Normalizes Kannada/Hindi/English synonyms (`haalu`/`doodh` → `milk`, `mosaru`/`dahi` → `curd`, `motte`/`anda` → `eggs`, `thuppa` → `ghee`, `akki` → `rice`, `sakkare`/`cheeni` → `sugar`, `enne`/`tel` → `oil`).
-   - Hybrid scoring using **TF-IDF** (character n-grams `(2,4)` + word tokens) + **Cosine Similarity** (`scikit-learn`) + **RapidFuzz** `token_set_ratio` and token coverage checks.
-2. **Unmet Demand Clustering (`demand_clustering.py`)**:
-   - **DBSCAN** (`metric='cosine'`, `eps=0.45`, `min_samples=2`) over `TfidfVectorizer(analyzer='char_wb', ngram_range=(2, 4))` vectors of zero-result `search_logs` within 3 km.
-3. **Dynamic Reliability Score (`reliability.py`)**:
-   - **Bayesian Smoothed Accuracy** $A = (10 \times 0.85 + \text{accurate}) / (10 + \text{accurate} + \text{mismatches})$ combined with **Exponential TTL Decay** $F = \text{avg}(e^{-0.35 \cdot (\Delta t_i / \text{ttl}_i)})$ to produce a `0–100` score.
-4. **Local Demand Trend Detection (`trends.py`)**:
-   - **7-Day Rolling Window** comparison computing percentage surge/drop (`trend_pct`) per normalized search term within radius.
+## 6. Gemini AI Intelligence Layer (`backend/app/services/gemini_service.py`)
+1. **Gemini Semantic Search (`search_catalog`)**:
+   - Matches raw multilingual queries (English, Kannada/Kanglish, Hindi/Hinglish, typos, slang) directly to nearby catalog `product_id`s with relevance scores.
+2. **WhatsApp Stock-Update Parser (`parse_vendor_update`)**:
+   - Matches vendor messages directly to the shop's real DB product list (`id`, `name`, `category`, `brand`), extracting `quantity` and `status`.
+3. **Gemini Trust & Freshness Score (`evaluate_shop_reliability`)**:
+   - Evaluates a `0–100` score + 1-line explanation from update freshness, verified/dismissed reports, and reservation activity, cached in `vendor_ai_cache`.
+4. **Gemini Demand Grouping & Trend Insights (`analyze_demand_and_trends`)**:
+   - Groups zero-result searches within 3 km into clean demand topics, computes 7-day trend deltas, estimates stock-out impact, and writes a 1-sentence **Vendor Action Hint** cached in `vendor_ai_cache`.
 
 ---
 

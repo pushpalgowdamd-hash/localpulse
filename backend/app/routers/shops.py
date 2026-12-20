@@ -5,7 +5,11 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth import create_access_token
 from app.database import get_db
-from app.ml.search_engine import hybrid_match_products, normalize_text
+from app.services.gemini_service import (
+    GeminiUnavailableError,
+    normalize_simple,
+    search_catalog,
+)
 from app.models import Product, SearchLog, Shop, User
 from app.schemas import (
     ProductOut,
@@ -159,7 +163,7 @@ def get_nearby_shops(
             db.add(
                 SearchLog(
                     query_raw=q_clean,
-                    query_normalized=normalize_text(q_clean) or q_clean.lower(),
+                    query_normalized=normalize_simple(q_clean) or q_clean.lower(),
                     latitude=lat,
                     longitude=lng,
                     results_count=0,
@@ -177,42 +181,75 @@ def get_nearby_shops(
     )
 
     q_clean = q.strip()
-    q_norm = normalize_text(q_clean) if q_clean else ""
+    q_norm = normalize_simple(q_clean) if q_clean else ""
+    ai_matches_by_id: dict[str, float] = {}
+    canonical_query = q_clean
+    ai_source = "none"
+
+    # Pre-filter shop working products by category / offers_only first
+    working_by_shop: dict[str, list[Product]] = {}
+    candidate_products_all: list[Product] = []
+    for shop in shops:
+        shop_products = list(shop.products)
+        if category and category.lower() != "all":
+            cat_lower = category.lower()
+            shop_cat_match = cat_lower in shop.category.lower()
+            cat_filtered = [p for p in shop_products if cat_lower in p.category.lower()]
+            if not shop_cat_match and not cat_filtered:
+                continue
+            working = cat_filtered if cat_filtered else shop_products
+        else:
+            working = shop_products
+
+        if offers_only:
+            offer_products = [
+                p for p in working if p.offer_price is not None or p.is_festival_special
+            ]
+            if not offer_products:
+                continue
+            working = offer_products
+
+        working_by_shop[shop.id] = working
+        candidate_products_all.extend(working)
+
+    # Single unified Gemini Semantic Search call across the entire nearby catalog
+    if q_clean:
+        try:
+            ai_matches, canonical_query, ai_source = search_catalog(
+                q_clean, candidate_products_all
+            )
+        except GeminiUnavailableError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=f"Gemini Semantic Search unavailable: {exc}",
+            ) from exc
+        ai_matches_by_id = {str(prod.id): score for prod, score in ai_matches}
+        response.headers["X-Search-Source"] = ai_source
+        if canonical_query:
+            response.headers["X-Canonical-Query"] = canonical_query[:200]
 
     results: list[tuple[float, int, float, ShopSummaryOut]] = []
     total_product_matches = 0
 
     for shop in shops:
+        if shop.id not in working_by_shop:
+            continue
         dist = distance_by_id.get(shop.id, 0.0)
         shop_products = list(shop.products)
-
-        if category and category.lower() != "all":
-            cat_lower = category.lower()
-            shop_cat_match = cat_lower in shop.category.lower()
-            cat_filtered_products = [
-                p for p in shop_products if cat_lower in p.category.lower()
-            ]
-            if not shop_cat_match and not cat_filtered_products:
-                continue
-            working_products = cat_filtered_products if cat_filtered_products else shop_products
-        else:
-            working_products = shop_products
-
-        if offers_only:
-            offer_products = [
-                p for p in working_products if p.offer_price is not None or p.is_festival_special
-            ]
-            if not offer_products:
-                continue
-            working_products = offer_products
+        working_products = working_by_shop[shop.id]
 
         matched_serialized: list[ProductOut] = []
         best_score = 0.0
 
         if q_clean:
-            scored_matches = hybrid_match_products(db, q_clean, working_products)
+            scored_matches = [
+                (p, ai_matches_by_id[str(p.id)])
+                for p in working_products
+                if str(p.id) in ai_matches_by_id
+            ]
+            scored_matches.sort(key=lambda pair: pair[1], reverse=True)
             if not scored_matches:
-                if q_norm and q_norm in normalize_text(shop.name):
+                if q_norm and q_norm in normalize_simple(shop.name):
                     matched_serialized = [serialize_product(p) for p in working_products[:3]]
                     best_score = 60.0
                 else:
@@ -267,8 +304,8 @@ def get_nearby_shops(
 
     if q_clean:
         log = SearchLog(
-            query_raw=q_clean,
-            query_normalized=q_norm or q_clean.lower(),
+            query_raw=q_clean[:190],
+            query_normalized=(normalize_simple(canonical_query) or q_norm or q_clean.lower())[:190],
             latitude=lat,
             longitude=lng,
             results_count=total_product_matches,

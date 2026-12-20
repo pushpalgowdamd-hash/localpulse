@@ -1,24 +1,23 @@
 # System Architecture & Tech Stack
 
 ## 1. Tech Stack
-- **Frontend:** Next.js 14+ (App Router) + TypeScript + Tailwind CSS + PWA Manifest
-  - **Maps:** `leaflet` + `react-leaflet` using **CartoDB Positron** light monochrome tiles (`https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png`) and custom HTML `divIcon` markers (NEVER use default blue Leaflet pins).
-  - **Charts:** `recharts` styled in crisp monochrome obsidian/slate tones.
+- **Frontend:** Next.js 14 (App Router) + TypeScript + Tailwind CSS + Framer Motion
+  - **Maps:** `maplibre-gl` 3D geo-map with OpenFreeMap Liberty tiles and live user GPS marker.
+  - **Charts:** `recharts` for 7-day rolling search trend bars.
   - **Data Fetching:** `@tanstack/react-query` (optimistic UI for 1-tap vendor toggles).
-  - **Icons:** `lucide-react` (thin `strokeWidth={1.5}` or `1.75` for refined Swiss/Apple look).
+  - **Icons:** `lucide-react`.
 - **Backend:** FastAPI (Python 3.11+) + Uvicorn + Pydantic v2 + SQLAlchemy 2.0
-  - **Background Jobs:** `APScheduler` (periodic TTL expiry check & analytics aggregation).
-  - **Auth:** JWT-based role auth (`customer`, `vendor`, `admin`) with dev OTP login (`123456`) for instant testing + hook for Firebase/Twilio OTP.
-- **Database:** PostgreSQL 15+ with **PostGIS** extension (Supabase/Docker).
-  - *Zero-Config Local Mode:* Support SQLite + Haversine distance calculation when `DATABASE_URL` starts with `sqlite://`, while keeping full PostGIS SQL in `docs/SCHEMA.sql`.
-- **ML / Analytics Engine (`backend/app/ml/`):**
-  - `scikit-learn` (TF-IDF, Cosine Similarity, DBSCAN clustering)
-  - `rapidfuzz` (Levenshtein fuzzy string matching)
-  - `numpy` & `pandas` (reliability score decay & rolling trend detection)
+  - **Background Jobs:** `APScheduler` (periodic **Gemini Trust & Freshness Score** refresh).
+  - **Auth:** JWT-based role auth (`customer`, `vendor`, `admin`) with configurable demo OTP (`123456`).
+- **Database:** Supabase PostgreSQL 17 with **PostGIS** extension (`GEOGRAPHY(Point, 4326)` + GIST index) and **Supabase Storage** for storefront photos.
+- **Unified AI Layer (`backend/app/services/gemini_service.py`):**
+  - Powered solely by **Gemini 3.5 Flash-Lite** (`google-genai` Interactions API, `thinking_level: "minimal"`, structured JSON `response_format`).
+  - Zero heavy local ML libraries (`scikit-learn`, `scipy`, `numpy`, `pandas`, `rapidfuzz` removed).
+  - Persistent caching in PostgreSQL `vendor_ai_cache` table keyed by SHA-256 fingerprints.
 
 ## 2. Monorepo Directory Structure
 ```text
-local-business-portal/
+local-vendor/
 ├── docs/
 │   ├── PRD.md
 │   ├── ARCHITECTURE.md
@@ -26,10 +25,6 @@ local-business-portal/
 │   ├── API_CONTRACT.md
 │   ├── ML_SPEC.md
 │   └── DESIGN_SYSTEM.md
-├── AGENT_RULES.md
-├── scripts/
-│   ├── seed_data.json
-│   └── seed_db.py
 ├── backend/
 │   ├── app/
 │   │   ├── main.py
@@ -39,41 +34,39 @@ local-business-portal/
 │   │   ├── schemas.py
 │   │   ├── auth.py
 │   │   ├── services/
+│   │   │   ├── gemini_service.py   # Unified Gemini 3.5 Flash-Lite layer
+│   │   │   ├── geo_service.py
 │   │   │   ├── ttl_service.py
 │   │   │   └── whatsapp_service.py
-│   │   ├── ml/
-│   │   │   ├── search_engine.py
-│   │   │   ├── demand_clustering.py
-│   │   │   ├── reliability.py
-│   │   │   └── trends.py
 │   │   └── routers/
-│   │       ├── auth.py
-│   │       ├── shops.py
-│   │       ├── products.py
-│   │       ├── reservations.py
-│   │       ├── reports.py
+│   │       ├── admin.py
 │   │       ├── analytics.py
-│   │       └── admin.py
+│   │       ├── auth.py
+│   │       ├── health.py
+│   │       ├── products.py
+│   │       ├── reports.py
+│   │       ├── reservations.py
+│   │       ├── search.py
+│   │       ├── shops.py
+│   │       ├── uploads.py
+│   │       └── whatsapp.py
+│   ├── scripts/
+│   │   ├── migrate_v2.sql
+│   │   └── migrate_v3_gemini.sql
 │   ├── requirements.txt
 │   └── .env.example
 └── frontend/
-    ├── src/
-    │   ├── app/
-    │   │   ├── layout.tsx
-    │   │   ├── page.tsx
-    │   │   ├── shop/[id]/page.tsx
-    │   │   ├── vendor/page.tsx
-    │   │   ├── vendor/analytics/page.tsx
-    │   │   └── admin/page.tsx
-    │   ├── components/
-    │   │   ├── MapView.tsx
-    │   │   ├── StockIndicator.tsx
-    │   │   ├── VendorProductRow.tsx
-    │   │   └── Navbar.tsx
-    │   └── lib/
-    │       ├── api.ts
-    │       └── types.ts
-    ├── public/manifest.json
-    ├── package.json
-    └── .env.local.example
+    └── src/
+        ├── app/
+        │   ├── page.tsx            # Customer Discover + 3D Map
+        │   ├── auth/page.tsx       # Split-screen Auth + Demo Access
+        │   ├── shop/[id]/page.tsx  # Shop Inventory + WhatsApp Reserve
+        │   ├── vendor/page.tsx     # Stock Console + WA Quick Update
+        │   ├── vendor/register/page.tsx
+        │   ├── analytics/page.tsx  # Market Analytics
+        │   └── admin/page.tsx      # Admin + Field Survey Gallery
+        ├── components/
+        ├── contexts/
+        ├── hooks/
+        └── lib/
 ```

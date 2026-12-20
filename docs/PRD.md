@@ -18,8 +18,8 @@ A discovery-first, hyperlocal web portal (PWA) that connects nearby customers wi
 3. **Live Stock with TTL Auto-Decay:** Every product has `last_updated_at` and category-based `ttl_hours` (e.g., 6h for dairy/bakery, 48h for packaged groceries). Expired items automatically display as `UNCONFIRMED`.
 4. **Vendor 1-Tap Stock Console (Mobile-First PWA):** Precision tactile product rows/cards for instant status toggles + 1-tap "Confirm Today's Stock" bar + Offers/Festival Specials manager.
 5. **WhatsApp Pickup Reservation:** Generates a pre-filled `https://wa.me/` deep link with a reservation reference ID so customers can hold an item for 15 minutes without online payment or delivery.
-6. **Trust Layer:** GPS-verified customer stock reports (within ~150m of shop) + Bayesian time-decayed Vendor Reliability Score (0–100).
-7. **Vendor Market Analytics Dashboard:** Shows Top Local Searches, Unmet Demand (DBSCAN-clustered zero-result searches within 3 km), Profile Views, and Stock-Out Impact.
+6. **Trust Layer:** GPS-verified customer stock reports (within ~150m of shop) + **Gemini Trust & Freshness Score** (0–100, cached in PostgreSQL).
+7. **Vendor Market Analytics Dashboard:** Shows Top Local Searches, Unmet Demand (**Gemini Demand Grouping & Trend Insights** within 3 km), Profile Views, Stock-Out Impact, and a cached **Vendor Action Hint**.
 
 ### 4. Strict Out-of-Scope (DO NOT BUILD)
 - No online payment gateways (Razorpay/Stripe/UPI checkout).

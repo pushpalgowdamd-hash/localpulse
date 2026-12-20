@@ -13,7 +13,7 @@ from sqlalchemy import (
     String,
     Text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -171,20 +171,12 @@ class WhatsappUpdateLog(Base):
     matched_product = relationship("Product")
 
 
-class EmbeddingCache(Base):
-    __tablename__ = "embedding_cache"
-
-    text_key = Column(Text, primary_key=True)
-    model = Column(String(64), nullable=False, default="gemini-embedding-2")
-    embedding = Column(ARRAY(Float), nullable=False)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)
-
-
-class VendorHintCache(Base):
-    __tablename__ = "vendor_hint_cache"
+class VendorAiCache(Base):
+    __tablename__ = "vendor_ai_cache"
 
     shop_id = Column(UUID(as_uuid=False), ForeignKey("shops.id", ondelete="CASCADE"), primary_key=True)
+    cache_type = Column(String(32), primary_key=True)  # "reliability" | "analytics"
     fingerprint = Column(String(64), nullable=False)
-    hint_text = Column(Text, nullable=False)
-    source = Column(String(40), nullable=False, default="deterministic")
+    payload = Column(JSONB, nullable=False)
+    ai_source = Column(String(64), nullable=False, default="gemini-3.5-flash-lite")
     updated_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

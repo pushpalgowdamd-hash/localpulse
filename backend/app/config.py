@@ -11,13 +11,10 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7
     CORS_ORIGINS: str = "http://localhost:3000"
 
-    # LLM & Embedding APIs (lightweight, zero local PyTorch weights)
+    # Unified Gemini API intelligence layer (zero local ML libraries)
     GEMINI_API_KEY: str = ""
-    OPENROUTER_API_KEY: str = ""
     GEMINI_PARSER_MODEL: str = "gemini-3.5-flash-lite"
-    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-2"
-    GEMINI_EMBEDDING_DIM: int = 768
-    LLM_TIMEOUT_SECONDS: float = 4.0
+    LLM_TIMEOUT_SECONDS: float = 15.0
 
     # Supabase Storage (for vendor shop photo uploads)
     SUPABASE_URL: str = ""

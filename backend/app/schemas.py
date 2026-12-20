@@ -194,7 +194,6 @@ class UnmetDemandCluster(BaseModel):
     search_count: int
     sample_queries: list[str]
     is_seed_data: bool = False
-    clustering_method: str = "tfidf"
 
 
 class StockOutImpactItem(BaseModel):
@@ -213,12 +212,12 @@ class VendorAnalyticsResponse(BaseModel):
     radius_km: float = 3.0
     profile_views: int
     reliability_score: float
+    reliability_explanation: Optional[str] = None
     missed_demand_count: int
     total_searches_30d: int = 0
     has_seed_data: bool = False
-    clustering_engine: str = "tfidf"
+    ai_source: str = "gemini-3.5-flash-lite"
     action_hint: Optional[str] = None
-    action_hint_source: str = "deterministic"
     top_local_searches: list[LocalSearchTerm]
     unmet_demand_clusters: list[UnmetDemandCluster]
     stock_out_impact: list[StockOutImpactItem]
@@ -254,9 +253,19 @@ class WhatsappWebhookResponse(BaseModel):
     parsed_brand: Optional[str] = None
     parsed_quantity: Optional[int] = None
     parsed_status: Optional[StockStatus] = None
-    parser_source: str = "rapidfuzz"
+    ai_source: str = "gemini-3.5-flash-lite"
+    parser_source: str = "gemini-3.5-flash-lite"
     bot_reply: str
     product: Optional[ProductOut] = None
+
+
+class SearchResponse(BaseModel):
+    query: str
+    canonical_query: Optional[str] = None
+    ai_source: str
+    search_source: str
+    results_count: int
+    shops: list[ShopSummaryOut] = []
 
 
 class WhatsappLogOut(BaseModel):

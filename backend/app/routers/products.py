@@ -4,8 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_vendor
 from app.database import get_db
-from app.ml.reliability import compute_shop_reliability
-from app.ml.search_engine import normalize_text
+from app.services.gemini_service import evaluate_shop_reliability, normalize_simple
 from app.models import Product, Shop, User
 from app.routers.shops import serialize_product
 from app.schemas import (
@@ -40,7 +39,7 @@ def update_product_status(
     product.last_updated_at = datetime.now(timezone.utc)
     db.flush()
 
-    compute_shop_reliability(db, product.shop_id)
+    evaluate_shop_reliability(db, product.shop_id)
     db.commit()
     db.refresh(product)
     return serialize_product(product)
@@ -73,7 +72,7 @@ def confirm_all_stock(
             confirmed_count += 1
 
     db.flush()
-    score = compute_shop_reliability(db, shop_id, now=now)
+    score, _, _ = evaluate_shop_reliability(db, shop_id, now=now)
     db.commit()
 
     return ConfirmAllResponse(
@@ -111,7 +110,7 @@ def create_product(
     product = Product(
         shop_id=shop_id,
         name=payload.name.strip(),
-        normalized_name=normalize_text(payload.name),
+        normalized_name=normalize_simple(payload.name),
         category=payload.category.strip(),
         brand=payload.brand.strip() if payload.brand else None,
         quantity=payload.quantity,
@@ -124,7 +123,7 @@ def create_product(
     )
     db.add(product)
     db.flush()
-    compute_shop_reliability(db, shop_id)
+    evaluate_shop_reliability(db, shop_id)
     db.commit()
     db.refresh(product)
     return serialize_product(product)

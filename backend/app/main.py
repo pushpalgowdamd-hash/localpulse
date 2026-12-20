@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import SessionLocal, engine
-from app.ml.reliability import compute_shop_reliability
+from app.services.gemini_service import evaluate_shop_reliability
 from app.models import Shop, User
 from app.routers import (
     admin,
@@ -16,6 +16,7 @@ from app.routers import (
     products,
     reports,
     reservations,
+    search,
     shops,
     uploads,
     whatsapp,
@@ -28,7 +29,7 @@ def refresh_reliability_scores():
     db = SessionLocal()
     try:
         for shop in db.query(Shop).all():
-            compute_shop_reliability(db, shop.id)
+            evaluate_shop_reliability(db, shop.id)
         db.commit()
     except Exception:
         db.rollback()
@@ -97,13 +98,18 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Matched-Radius-Km"],
+    expose_headers=[
+        "X-Matched-Radius-Km",
+        "X-Search-Source",
+        "X-Canonical-Query",
+    ],
 )
 
 API_PREFIX = "/api/v1"
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(shops.router, prefix=API_PREFIX)
+app.include_router(search.router, prefix=API_PREFIX)
 app.include_router(products.router, prefix=API_PREFIX)
 app.include_router(reservations.router, prefix=API_PREFIX)
 app.include_router(reports.router, prefix=API_PREFIX)

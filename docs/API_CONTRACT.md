@@ -3,43 +3,47 @@
 Base URL: `/api/v1`
 
 ## 1. Auth
-- `POST /auth/login`
-  - Request: `{ "phone": "+919876543210", "otp": "123456", "role": "vendor" }`
-  - Response: `{ "access_token": "<jwt>", "user": { "id": "...", "name": "...", "role": "vendor", "shop_id": "..." } }`
+- `POST /auth/login` — OTP login for `customer`, `vendor`, and `admin` returning a real JWT.
+- `POST /auth/signup` — Self-registration for `customer` or `vendor`.
+- `GET /auth/demo-accounts` — Returns configurable demo account info for one-click access.
+- `GET /auth/public-stats` — Live DB counts for `/auth`.
+- `GET /auth/me` — Returns current authenticated user.
 
-## 2. Customer Discovery & Search
-- `GET /shops/nearby?lat=13.2473&lng=77.7130&radius_km=5&q=milk`
-  - Normalizes `q` using `search_engine.py` (English/Kannada/Hindi synonyms + RapidFuzz + TF-IDF).
+## 2. Customer Discovery & Gemini Semantic Search
+- `GET /search?q=musuru&lat=13.2793&lng=77.6257&radius_km=5`
+  - Powered by **Gemini 3.5 Flash-Lite** (`backend/app/services/gemini_service.py`).
+  - Returns `{ query, canonical_query, ai_source, search_source, results_count, shops }`.
+- `GET /shops/nearby?lat=...&lng=...&radius_km=1&auto_expand=true&q=...`
+  - PostGIS distance sorting with progressive auto-radius expansion.
+  - Exposes `X-Matched-Radius-Km`, `X-Search-Source`, and `X-Canonical-Query`.
   - Computes effective stock status dynamically: if `(now - last_updated_at) > ttl_hours`, effective status = `UNCONFIRMED`.
-  - Logs search into `search_logs` with `results_count`.
-- `GET /shops/{shop_id}`
-  - Increments `profile_views` and returns shop details + all products with computed `effective_status`.
+- `POST /shops/register` — 3-step shopkeeper onboarding with PostGIS pin & Supabase Storage photo URLs.
+- `GET /shops/{shop_id}` — Increments `profile_views` and returns shop details + products.
 
-## 3. Vendor 1-Tap Live Stock & Offers
-- `PATCH /products/{product_id}/status`
-  - Request: `{ "stock_status": "OUT_OF_STOCK" }` (or `IN_STOCK`, `LOW_STOCK`)
-  - Updates `stock_status` and resets `last_updated_at = NOW()`.
-- `POST /shops/{shop_id}/confirm-all`
-  - Morning 1-tap reset: sets `last_updated_at = NOW()` for all `IN_STOCK` / `LOW_STOCK` products of that shop.
-- `POST /shops/{shop_id}/products`
-  - Adds a new product or festival special offer.
+## 3. Vendor 1-Tap Live Stock, Offers & WhatsApp Parser
+- `PATCH /products/{product_id}/status` — Updates `stock_status`, resets `last_updated_at`, refreshes Gemini Trust & Freshness Score.
+- `POST /shops/{shop_id}/confirm-all` — Morning 1-tap reset for all `IN_STOCK` / `LOW_STOCK` products.
+- `POST /shops/{shop_id}/products` — Adds a new product or festival special offer.
+- `POST /whatsapp/webhook` — Parses multilingual vendor messages via **Gemini 3.5 Flash-Lite** directly against that shop's real DB product list (`id`, `name`, `category`, `brand`). Returns `matched_product_name`, `parsed_quantity`, `parsed_status`, and `ai_source`.
+- `GET /whatsapp/logs?shop_id=...` — Recent WhatsApp update logs scoped to the logged-in vendor.
 
-## 4. WhatsApp Pickup Reservation
-- `POST /reservations/whatsapp-link`
-  - Request: `{ "product_id": "prod-1", "shop_id": "shop-1", "customer_name": "Pushpal", "quantity": 2 }`
-  - Response: `{ "reference_code": "RES-4821", "expires_in_minutes": 15, "whatsapp_url": "https://wa.me/..." }`
+## 4. Photo Uploads (Supabase Storage)
+- `POST /uploads/shop-photo` — Uploads JPEG/PNG/WebP (max 5 MB) to Supabase Storage public bucket and returns public URL.
 
-## 5. Crowdsourced Stock Report (GPS Verified)
-- `POST /reports/stock`
-  - Request: `{ "product_id": "prod-1", "reported_status": "OUT_OF_STOCK", "reporter_lat": 13.2482, "reporter_lng": 77.7141, "bypass_gps": false }`
-  - Validates reporter is within `150m` of the shop (unless `bypass_gps=true` for demo).
-  - Transitions product to `UNCONFIRMED` and recalculates `reliability_score`.
+## 5. WhatsApp Pickup Reservation
+- `POST /reservations/whatsapp-link` — Generates a 15-minute reservation code and pre-filled `https://wa.me/` link.
 
-## 6. Vendor ML Market Analytics
+## 6. Crowdsourced Stock Report (GPS Verified)
+- `POST /reports/stock` — Validates reporter is within `150m` of shop (or `bypass_gps=true`), transitions product to `UNCONFIRMED`, and refreshes the shop's **Gemini Trust & Freshness Score**.
+
+## 7. Vendor Gemini Market Analytics
 - `GET /vendor/{shop_id}/analytics?radius_km=3`
-  - Returns `profile_views`, `reliability_score`, `top_local_searches` (with `trend_pct`), `unmet_demand_clusters` (DBSCAN), and `stock_out_impact`.
+  - Dynamically scoped around each vendor's own registered PostGIS `(lat, lng)`.
+  - Cached in PostgreSQL `vendor_ai_cache` keyed by SHA-256 fingerprint.
+  - Returns `profile_views`, `reliability_score`, `reliability_explanation`, `top_local_searches`, `unmet_demand_clusters`, `stock_out_impact`, `action_hint`, and `ai_source`.
 
-## 7. Admin Moderation
+## 8. Admin Moderation
 - `GET /admin/overview`
 - `PATCH /admin/shops/{shop_id}/verify`
 - `PATCH /admin/reports/{report_id}` (`VERIFIED` or `DISMISSED`)
+- `GET /health/db`

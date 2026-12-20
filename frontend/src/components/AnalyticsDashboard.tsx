@@ -109,7 +109,7 @@ function AnalyticsContent() {
                   Vendor Action Hint
                 </span>
                 <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-[#18132B]/30 text-[#18132B]/65">
-                  Cached · {analytics.action_hint_source || "deterministic"}
+                  Cached · {analytics.ai_source || "gemini-3.5-flash-lite"}
                 </span>
               </div>
               <p className="text-[14px] font-semibold text-[#18132B] mt-0.5">
@@ -152,7 +152,7 @@ function AnalyticsContent() {
               <span className="text-[16px] font-semibold text-[#18132B]/55"> / 100</span>
             </p>
             <p className="text-[12px] font-medium text-[#18132B]/60 mt-1">
-              Bayesian score + TTL freshness decay
+              {analytics?.reliability_explanation || "Gemini Trust & Freshness Score"}
             </p>
           </div>
 
@@ -167,7 +167,7 @@ function AnalyticsContent() {
               {isLoading ? "—" : <CountUpNumber value={analytics?.missed_demand_count ?? 0} />}
             </p>
             <p className="text-[12px] font-medium text-[#18132B]/60 mt-1">
-              Zero-result queries via {analytics?.clustering_engine || "tfidf"}
+              Gemini Demand Grouping &amp; Trend Insights
             </p>
           </div>
         </div>
@@ -251,14 +251,14 @@ function AnalyticsContent() {
             <div className="p-5 pb-3 border-b border-[#18132B]/15 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#FF5A36]">
-                  DBSCAN Cosine Clustering
+                  Gemini Demand Grouping
                 </p>
                 <h2 className="font-display text-[18px] font-extrabold text-[#18132B]">
                   Unmet Demand
                 </h2>
               </div>
               <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#FFF8EB] border border-[#18132B]/40 text-[#18132B]/70">
-                {analytics?.clustering_engine || "tfidf"}
+                {analytics?.ai_source || "gemini-3.5-flash-lite"}
               </span>
             </div>
 

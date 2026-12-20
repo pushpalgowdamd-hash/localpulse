@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth import require_admin
 from app.database import get_db
-from app.ml.reliability import compute_shop_reliability
+from app.services.gemini_service import evaluate_shop_reliability
 from app.models import Product, Shop, StockReport, User
 from app.routers.shops import _extract_photo_urls, pick_primary_status, serialize_product
 from app.schemas import (
@@ -149,7 +149,7 @@ def resolve_stock_report(
             product.last_updated_at = datetime.now(timezone.utc)
 
     db.flush()
-    new_score = compute_shop_reliability(db, report.shop_id)
+    new_score, _, _ = evaluate_shop_reliability(db, report.shop_id)
     db.commit()
     db.refresh(report)
 

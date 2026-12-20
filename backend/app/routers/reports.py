@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user_optional
 from app.database import get_db
-from app.ml.reliability import compute_shop_reliability
+from app.services.gemini_service import evaluate_shop_reliability
 from app.models import Product, Shop, StockReport, User
 from app.schemas import StockReportOut, StockReportRequest
 from app.services.geo_service import haversine_meters
@@ -64,7 +64,7 @@ def submit_stock_report(
     product.stock_status = "UNCONFIRMED"
     db.flush()
 
-    new_score = compute_shop_reliability(db, shop.id)
+    new_score, _, _ = evaluate_shop_reliability(db, shop.id)
     db.commit()
     db.refresh(report)
 

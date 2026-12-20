@@ -190,12 +190,12 @@ export interface VendorAnalytics {
   radius_km?: number;
   profile_views: number;
   reliability_score: number;
+  reliability_explanation?: string | null;
   missed_demand_count: number;
   total_searches_30d: number;
   has_seed_data: boolean;
-  clustering_engine?: string;
+  ai_source?: string;
   action_hint?: string | null;
-  action_hint_source?: string;
   top_local_searches: LocalSearchTerm[];
   unmet_demand_clusters: UnmetDemandCluster[];
   stock_out_impact: StockOutImpactItem[];
@@ -228,6 +228,7 @@ export interface WhatsappWebhookResponse {
   parsed_brand?: string | null;
   parsed_quantity?: number | null;
   parsed_status?: StockStatus | null;
+  ai_source?: string;
   parser_source?: string;
   bot_reply: string;
   product?: Product | null;
