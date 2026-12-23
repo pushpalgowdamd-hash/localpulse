@@ -10,13 +10,19 @@ import {
   Flag,
   LayoutDashboard,
   MapPin,
+  Phone,
   ShieldCheck,
   Store,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { StockIndicator } from "@/components/StockIndicator";
-import { api } from "@/lib/api";
+import {
+  api,
+  formatDisplayPhone,
+  isValidIndianPhone,
+  normalizeIndianMobile,
+} from "@/lib/api";
 
 type AdminTab = "overview" | "pending" | "verified" | "reports" | "survey";
 
@@ -25,6 +31,70 @@ function shopSlug(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function AdminPhoneEditor({
+  shopId,
+  initialNumber,
+  onSave,
+  isSaving,
+}: {
+  shopId: string;
+  initialNumber: string;
+  onSave: (shopId: string, normalized: string) => void;
+  isSaving: boolean;
+}) {
+  const valid = isValidIndianPhone(initialNumber);
+  const normInitial = normalizeIndianMobile(initialNumber);
+  const [val, setVal] = useState(normInitial ? normInitial.slice(2) : "");
+  const [err, setErr] = useState<string | null>(null);
+
+  const handleSave = () => {
+    const norm = normalizeIndianMobile(val);
+    if (!norm) {
+      setErr("10 digits (6–9)");
+      return;
+    }
+    setErr(null);
+    onSave(shopId, norm);
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-1.5">
+        {valid ? (
+          <span className="text-[11px] font-bold text-[#047857] tabular-nums">
+            {formatDisplayPhone(initialNumber)}
+          </span>
+        ) : (
+          <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] border border-[#18132B]/40 text-[10px] font-bold text-[#92400E]">
+            Not set
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <input
+          type="tel"
+          value={val}
+          onChange={(e) => {
+            setVal(e.target.value);
+            setErr(null);
+          }}
+          placeholder="10-digit mobile"
+          className="lp-input h-8 w-32 px-2 rounded text-[12px] font-semibold tabular-nums"
+        />
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={handleSave}
+          className="lp-btn h-8 px-2.5 rounded bg-[#18132B] text-white text-[11px] font-bold hover:bg-[#10B981] hover:text-[#18132B] disabled:opacity-40"
+        >
+          Save
+        </button>
+      </div>
+      {err && <p className="text-[10px] font-bold text-[#B91C1C]">{err}</p>}
+    </div>
+  );
 }
 
 function SurveyPhotoCard({
@@ -111,6 +181,12 @@ function SurveyPhotoCard({
 function AdminPortalContent() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [adminToast, setAdminToast] = useState<string | null>(null);
+
+  const showAdminToast = (msg: string) => {
+    setAdminToast(msg);
+    setTimeout(() => setAdminToast(null), 3000);
+  };
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-overview"],
@@ -142,6 +218,19 @@ function AdminPortalContent() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
       queryClient.invalidateQueries({ queryKey: ["nearby-shops"] });
+    },
+  });
+
+  const phoneMutation = useMutation({
+    mutationFn: ({ shopId, whatsappNumber }: { shopId: string; whatsappNumber: string }) =>
+      api.adminUpdateShopWhatsapp(shopId, whatsappNumber),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
+      queryClient.invalidateQueries({ queryKey: ["nearby-shops"] });
+      showAdminToast(`Updated ${res.name}: ${formatDisplayPhone(res.whatsapp_number)}`);
+    },
+    onError: (err) => {
+      showAdminToast((err as Error).message || "Could not update shop phone.");
     },
   });
 
@@ -471,8 +560,13 @@ function AdminPortalContent() {
                       <tr className="border-b border-[#18132B]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#18132B]/60">
                         <th className="py-3 px-5">Shop &amp; Owner</th>
                         <th className="py-3 px-4">Category</th>
+                        <th className="py-3 px-4">
+                          <span className="inline-flex items-center gap-1">
+                            <Phone className="w-3 h-3" strokeWidth={2.2} />
+                            WhatsApp / Mobile
+                          </span>
+                        </th>
                         <th className="py-3 px-4">Reliability</th>
-                        <th className="py-3 px-4">Coordinates</th>
                         <th className="py-3 px-5 text-right">Action</th>
                       </tr>
                     </thead>
@@ -491,11 +585,18 @@ function AdminPortalContent() {
                           <td className="py-3.5 px-4 font-semibold text-[#18132B]/75">
                             {shop.category}
                           </td>
+                          <td className="py-3.5 px-4">
+                            <AdminPhoneEditor
+                              shopId={shop.id}
+                              initialNumber={shop.whatsapp_number}
+                              isSaving={phoneMutation.isPending}
+                              onSave={(id, num) =>
+                                phoneMutation.mutate({ shopId: id, whatsappNumber: num })
+                              }
+                            />
+                          </td>
                           <td className="py-3.5 px-4 font-bold tabular-nums text-[#18132B]">
                             {shop.reliability_score.toFixed(1)}
-                          </td>
-                          <td className="py-3.5 px-4 text-[12px] tabular-nums text-[#18132B]/65">
-                            {shop.latitude.toFixed(4)}, {shop.longitude.toFixed(4)}
                           </td>
                           <td className="py-3.5 px-5 text-right">
                             <button
@@ -636,6 +737,12 @@ function AdminPortalContent() {
           </main>
         </div>
       </div>
+
+      {adminToast && (
+        <div className="fixed bottom-6 right-6 z-50 bg-[#18132B] text-white border-[1.5px] border-[#18132B] shadow-[3px_3px_0px_#FFCC29] px-4 py-2.5 rounded-lg text-[13px] font-bold">
+          {adminToast}
+        </div>
+      )}
     </div>
   );
 }

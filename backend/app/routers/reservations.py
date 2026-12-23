@@ -6,7 +6,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Product, Reservation, Shop
 from app.schemas import ReservationRequest, ReservationResponse
-from app.services.whatsapp_service import build_whatsapp_reservation_url
+from app.services.whatsapp_service import (
+    build_whatsapp_reservation_url,
+    is_valid_indian_whatsapp,
+)
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
 
@@ -51,14 +54,16 @@ def create_whatsapp_reservation(
     db.add(reservation)
     db.commit()
 
-    wa_url = build_whatsapp_reservation_url(
-        whatsapp_number=shop.whatsapp_number,
-        shop_name=shop.name,
-        product_name=product.name,
-        quantity=payload.quantity,
-        reference_code=ref_code,
-        customer_name=payload.customer_name,
-    )
+    wa_url: str | None = None
+    if is_valid_indian_whatsapp(shop.whatsapp_number):
+        wa_url = build_whatsapp_reservation_url(
+            whatsapp_number=shop.whatsapp_number,
+            shop_name=shop.name,
+            product_name=product.name,
+            quantity=payload.quantity,
+            reference_code=ref_code,
+            customer_name=payload.customer_name,
+        )
 
     return ReservationResponse(
         reference_code=ref_code,

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { StockIndicator } from "@/components/StockIndicator";
-import { api, formatINR, formatMinutesAgo } from "@/lib/api";
+import { api, formatINR, formatMinutesAgo, isValidIndianPhone } from "@/lib/api";
 import { getCategoryTint, getProductPhoto } from "@/lib/productPhotos";
 import type { Product, ReservationResponse, StockStatus } from "@/lib/types";
 
@@ -441,15 +441,30 @@ export default function ShopDetailPage() {
                     </p>
                   </div>
 
-                  <a
-                    href={reservationResult.whatsapp_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="nb-btn w-full py-3 rounded-full bg-[#10B981] text-[#18132B] text-[14px] font-extrabold hover:bg-[#18132B] hover:text-white inline-flex items-center justify-center gap-2"
-                  >
-                    <span>Send on WhatsApp</span>
-                    <ExternalLink className="w-4 h-4" strokeWidth={2.4} />
-                  </a>
+                  {reservationResult.whatsapp_url && isValidIndianPhone(shop.whatsapp_number) ? (
+                    <a
+                      href={reservationResult.whatsapp_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nb-btn w-full py-3 rounded-full bg-[#10B981] text-[#18132B] text-[14px] font-extrabold hover:bg-[#18132B] hover:text-white inline-flex items-center justify-center gap-2"
+                    >
+                      <span>Send on WhatsApp</span>
+                      <ExternalLink className="w-4 h-4" strokeWidth={2.4} />
+                    </a>
+                  ) : (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled
+                        className="w-full py-3 rounded-full bg-[#E5E7EB] text-[#18132B]/45 border-[2px] border-[#18132B]/30 text-[14px] font-extrabold inline-flex items-center justify-center gap-2 cursor-not-allowed"
+                      >
+                        <span>WhatsApp Unavailable</span>
+                      </button>
+                      <p className="text-[12px] font-semibold text-[#92400E] text-center">
+                        This shop hasn&apos;t added a valid WhatsApp number yet. Show your code at the counter.
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
             </motion.div>

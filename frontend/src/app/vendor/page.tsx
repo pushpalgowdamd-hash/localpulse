@@ -5,18 +5,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
   Check,
+  ExternalLink,
   MessageSquare,
+  Phone,
   Plus,
   Send,
   Store,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { StockIndicator } from "@/components/StockIndicator";
 import { VendorProductRow } from "@/components/VendorProductRow";
 import { useAuth } from "@/contexts/AuthContext";
-import { api } from "@/lib/api";
+import {
+  api,
+  formatDisplayPhone,
+  isValidIndianPhone,
+  normalizeIndianMobile,
+} from "@/lib/api";
 import type {
   CreateProductPayload,
   ShopDetail,
@@ -42,6 +49,9 @@ function VendorConsoleContent() {
   const [lastWebhookReply, setLastWebhookReply] =
     useState<WhatsappWebhookResponse | null>(null);
 
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("Dairy");
   const [newBrand, setNewBrand] = useState("");
@@ -59,6 +69,26 @@ function VendorConsoleContent() {
     queryKey: ["vendor-shop-detail", shopId],
     queryFn: () => api.getShopDetail(shopId),
     enabled: Boolean(shopId),
+  });
+
+  useEffect(() => {
+    if (shopDetail?.whatsapp_number) {
+      const norm = normalizeIndianMobile(shopDetail.whatsapp_number);
+      setPhoneInput(norm ? norm.slice(2) : "");
+    }
+  }, [shopDetail?.whatsapp_number]);
+
+  const savePhoneMutation = useMutation({
+    mutationFn: (phone: string) => api.updateShopWhatsapp(shopId, phone),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(["vendor-shop-detail", shopId], updated);
+      queryClient.invalidateQueries({ queryKey: ["nearby-shops"] });
+      setPhoneError(null);
+      showToast(`Saved Shop WhatsApp: ${formatDisplayPhone(updated.whatsapp_number)}`);
+    },
+    onError: (err) => {
+      setPhoneError((err as Error).message || "Could not save phone number.");
+    },
   });
 
   const { data: waLogs = [], isLoading: logsLoading } = useQuery({
@@ -274,13 +304,74 @@ function VendorConsoleContent() {
           </div>
         )}
 
-        {/* Top Bar: WhatsApp Quick Update */}
+        {/* Shop WhatsApp / Mobile Number */}
+        <section className="lp-panel rounded-xl p-4 sm:p-5 mb-5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPhoneError(null);
+              const norm = normalizeIndianMobile(phoneInput);
+              if (!norm) {
+                setPhoneError("Enter a valid 10-digit Indian mobile number (starting with 6–9).");
+                return;
+              }
+              savePhoneMutation.mutate(norm);
+            }}
+            className="flex flex-col md:flex-row md:items-end justify-between gap-3"
+          >
+            <div className="flex-1 min-w-0">
+              <label
+                htmlFor="vendor-whatsapp-input"
+                className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={2.2} />
+                <span>Shop WhatsApp / Mobile Number</span>
+                {shopDetail && !isValidIndianPhone(shopDetail.whatsapp_number) && (
+                  <span className="px-2 py-0.5 rounded bg-[#FEF3C7] border border-[#18132B]/40 text-[10px] font-bold text-[#92400E]">
+                    Not set
+                  </span>
+                )}
+              </label>
+              <div className="mt-1.5 flex items-center gap-2">
+                <span className="h-10 px-3 rounded-lg bg-[#FFF8EB] border-[1.5px] border-[#18132B] inline-flex items-center text-[13px] font-bold text-[#18132B] tabular-nums shrink-0">
+                  +91
+                </span>
+                <input
+                  id="vendor-whatsapp-input"
+                  type="tel"
+                  value={phoneInput}
+                  onChange={(e) => {
+                    setPhoneInput(e.target.value);
+                    setPhoneError(null);
+                  }}
+                  placeholder="98XXXXXXXX (10-digit mobile)"
+                  className="lp-input flex-1 h-10 px-3.5 rounded-lg text-[13px] font-semibold tabular-nums"
+                />
+              </div>
+              {phoneError && (
+                <p className="text-[11px] font-bold text-[#B91C1C] mt-1">
+                  {phoneError}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={savePhoneMutation.isPending || !shopId}
+              className="lp-btn h-10 px-4 rounded-lg bg-[#18132B] text-white text-[13px] font-bold hover:bg-[#10B981] hover:text-[#18132B] disabled:opacity-40 whitespace-nowrap"
+            >
+              {savePhoneMutation.isPending ? "Saving..." : "Save Number"}
+            </button>
+          </form>
+        </section>
+
+        {/* Top Bar: Quick Text Stock Update */}
         <section className="lp-panel rounded-xl overflow-hidden mb-6">
           <div className="px-5 py-3 bg-[#FFF8EB] border-b-[1.5px] border-[#18132B] flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-[#10B981]" strokeWidth={2.2} />
               <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#18132B]">
-                WhatsApp Quick Update
+                Quick Text Stock Update
               </span>
             </div>
             <span className="text-[11px] font-semibold text-[#18132B]/60">
@@ -311,6 +402,34 @@ function VendorConsoleContent() {
                 <Send className="w-3.5 h-3.5" strokeWidth={2.2} />
                 {webhookMutation.isPending ? "Parsing..." : "Send Update"}
               </button>
+
+              {(() => {
+                const validWa = normalizeIndianMobile(shopDetail?.whatsapp_number);
+                const encoded = encodeURIComponent(waMessage.trim() || "Stock update");
+                if (validWa) {
+                  return (
+                    <a
+                      href={`https://wa.me/${validWa}?text=${encoded}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="lp-btn h-10 px-4 rounded-lg bg-[#10B981] text-[#18132B] text-[13px] font-bold hover:bg-[#18132B] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                    >
+                      <span>Send via WhatsApp</span>
+                      <ExternalLink className="w-3.5 h-3.5" strokeWidth={2.2} />
+                    </a>
+                  );
+                }
+                return (
+                  <button
+                    type="button"
+                    disabled
+                    title="Save a valid 10-digit WhatsApp number above first"
+                    className="h-10 px-4 rounded-lg border-[1.5px] border-[#18132B]/25 bg-[#E5E7EB] text-[#18132B]/45 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-not-allowed whitespace-nowrap"
+                  >
+                    <span>Send via WhatsApp</span>
+                  </button>
+                );
+              })()}
             </form>
 
             <div className="flex flex-wrap items-center gap-1.5">

@@ -113,6 +113,28 @@ export function formatDistance(km: number | null | undefined): string {
   return `${km.toFixed(1)} km away`;
 }
 
+export function normalizeIndianMobile(raw: string | null | undefined): string | null {
+  let digits = (raw || "").replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) {
+    digits = digits.slice(2);
+  } else if (digits.length === 11 && digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+  if (!/^[6-9]\d{9}$/.test(digits)) return null;
+  if (/^980000000\d$/.test(digits)) return null;
+  return `91${digits}`;
+}
+
+export function isValidIndianPhone(raw: string | null | undefined): boolean {
+  return normalizeIndianMobile(raw) !== null;
+}
+
+export function formatDisplayPhone(raw: string | null | undefined): string {
+  const norm = normalizeIndianMobile(raw);
+  if (!norm) return "";
+  return `+91 ${norm.slice(2, 7)} ${norm.slice(7)}`;
+}
+
 export const api = {
   getDbHealth() {
     return request<DbHealth>("/health/db");
@@ -233,6 +255,13 @@ export const api = {
     return request<ShopDetail>(`/shops/${shopId}`);
   },
 
+  updateShopWhatsapp(shopId: string, whatsapp_number: string) {
+    return request<ShopDetail>(`/shops/${shopId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ whatsapp_number }),
+    });
+  },
+
   updateProductStatus(
     productId: string,
     stock_status: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK"
@@ -284,6 +313,16 @@ export const api = {
       {
         method: "PATCH",
         body: isVerified !== undefined ? JSON.stringify({ is_verified: isVerified }) : undefined,
+      }
+    );
+  },
+
+  adminUpdateShopWhatsapp(shopId: string, whatsapp_number: string) {
+    return request<{ id: string; name: string; whatsapp_number: string }>(
+      `/admin/shops/${shopId}/whatsapp`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ whatsapp_number }),
       }
     );
   },

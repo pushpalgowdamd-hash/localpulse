@@ -12,9 +12,11 @@ from app.schemas import (
     ReportResolveRequest,
     ShopSummaryOut,
     ShopVerifyRequest,
+    ShopWhatsappUpdateRequest,
     StockReportOut,
 )
 from app.services.ttl_service import ensure_utc
+from app.services.whatsapp_service import normalize_indian_mobile
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -119,6 +121,32 @@ def verify_shop(
         "id": shop.id,
         "name": shop.name,
         "is_verified": bool(shop.is_verified),
+    }
+
+
+@router.patch("/shops/{shop_id}/whatsapp")
+def admin_update_shop_whatsapp(
+    shop_id: str,
+    payload: ShopWhatsappUpdateRequest,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    try:
+        clean_wa = normalize_indian_mobile(payload.whatsapp_number)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    shop = db.query(Shop).filter(Shop.id == shop_id).first()
+    if not shop:
+        raise HTTPException(status_code=404, detail="Shop not found")
+
+    shop.whatsapp_number = clean_wa
+    db.commit()
+    db.refresh(shop)
+    return {
+        "id": shop.id,
+        "name": shop.name,
+        "whatsapp_number": shop.whatsapp_number,
     }
 
 

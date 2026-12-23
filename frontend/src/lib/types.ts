@@ -125,7 +125,7 @@ export interface ReservationResponse {
   reference_code: string;
   expires_in_minutes: number;
   expires_at: string;
-  whatsapp_url: string;
+  whatsapp_url?: string | null;
 }
 
 export interface StockReportPayload {

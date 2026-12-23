@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
 
-from app.auth import create_access_token, get_current_user_optional
+from app.auth import create_access_token, get_current_user_optional, require_vendor
 from app.database import get_db
 from app.services.gemini_service import (
     GeminiUnavailableError,
@@ -17,8 +17,10 @@ from app.schemas import (
     ShopRegisterRequest,
     ShopRegisterResponse,
     ShopSummaryOut,
+    ShopWhatsappUpdateRequest,
     UserOut,
 )
+from app.services.whatsapp_service import normalize_indian_mobile
 from app.services.ttl_service import (
     compute_effective_status,
     compute_minutes_since_update,
@@ -442,6 +444,64 @@ def register_vendor_shop(
         access_token=token,
         user=user_out,
         shop=shop_out,
+    )
+
+
+@router.patch("/{shop_id}", response_model=ShopDetailOut)
+def update_vendor_shop_whatsapp(
+    shop_id: str,
+    payload: ShopWhatsappUpdateRequest,
+    vendor_ctx: tuple[User, Shop] = Depends(require_vendor),
+    db: Session = Depends(get_db),
+):
+    _, vendor_shop = vendor_ctx
+    if str(shop_id) != str(vendor_shop.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: you can only update your own shop.",
+        )
+
+    try:
+        clean_wa = normalize_indian_mobile(payload.whatsapp_number)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    shop = (
+        db.query(Shop)
+        .options(joinedload(Shop.products))
+        .filter(Shop.id == shop_id)
+        .first()
+    )
+    if not shop:
+        raise HTTPException(status_code=404, detail="Shop not found")
+
+    shop.whatsapp_number = clean_wa
+    db.commit()
+    db.refresh(shop)
+
+    serialized_products = [serialize_product(p) for p in shop.products]
+    serialized_products.sort(
+        key=lambda p: (STATUS_PRIORITY.get(p.effective_status, 99), p.name.lower())
+    )
+    shop_photos = _extract_photo_urls(shop)
+    return ShopDetailOut(
+        id=shop.id,
+        vendor_id=shop.vendor_id,
+        name=shop.name,
+        owner_name=shop.owner_name,
+        category=shop.category,
+        address=shop.address,
+        whatsapp_number=shop.whatsapp_number,
+        latitude=shop.latitude,
+        longitude=shop.longitude,
+        open_hours=shop.open_hours or "07:00 AM - 09:30 PM",
+        reliability_score=round(float(shop.reliability_score), 1),
+        profile_views=int(shop.profile_views),
+        is_verified=bool(shop.is_verified),
+        photo_url=shop_photos[0] if shop_photos else None,
+        photo_urls=shop_photos,
+        created_at=ensure_utc(shop.created_at),
+        products=serialized_products,
     )
 
 

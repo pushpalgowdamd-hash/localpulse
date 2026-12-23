@@ -140,7 +140,11 @@ class ReservationResponse(BaseModel):
     reference_code: str
     expires_in_minutes: int
     expires_at: datetime
-    whatsapp_url: str
+    whatsapp_url: Optional[str] = None
+
+
+class ShopWhatsappUpdateRequest(BaseModel):
+    whatsapp_number: str = Field(..., min_length=10, max_length=20)
 
 
 class StockReportRequest(BaseModel):
