@@ -39,6 +39,7 @@ export interface Product {
   category: string;
   brand?: string | null;
   quantity?: number | null;
+  image_url?: string | null;
   mrp: number;
   offer_price: number | null;
   is_festival_special: boolean;
@@ -107,6 +108,7 @@ export interface CreateProductPayload {
   category: string;
   brand?: string | null;
   quantity?: number | null;
+  image_url?: string | null;
   mrp: number;
   offer_price?: number | null;
   is_festival_special: boolean;

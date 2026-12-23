@@ -12,12 +12,14 @@ const PHOTO_MAP: { keywords: string[]; src: string }[] = [
   { keywords: ["pani puri", "golgappa"], src: "/products/pani-puri.jpg" },
   { keywords: ["samosa"], src: "/products/samosa.png" },
   { keywords: ["bread"], src: "/products/milk-bread.jpg" },
-  { keywords: ["milk", "haalu", "doodh"], src: "/products/milk.jpg" },
-  { keywords: ["curd", "mosaru", "dahi", "yogurt"], src: "/products/curd.jpg" },
-  { keywords: ["atta", "flour", "wheat"], src: "/products/atta.jpg" },
+  { keywords: ["milk", "haalu", "halu", "doodh", "dood"], src: "/products/milk.jpg" },
+  { keywords: ["curd", "mosaru", "musuru", "dahi", "yogurt"], src: "/products/curd.jpg" },
+  { keywords: ["atta", "flour", "wheat", "hittu"], src: "/products/atta.jpg" },
   { keywords: ["egg", "motte", "anda"], src: "/products/eggs.jpg" },
   { keywords: ["puff", "pastry"], src: "/products/veg-puff.jpg" },
   { keywords: ["honey cake", "cake"], src: "/products/honey-cake.jpg" },
+  { keywords: ["sugar", "sakkare", "cheeni"], src: "/products/sugar.jpg" },
+  { keywords: ["rice", "akki", "chawal"], src: "/products/rice.jpg" },
 ];
 
 export function getProductPhoto(name: string): string | null {
@@ -30,18 +32,60 @@ export function getProductPhoto(name: string): string | null {
   return null;
 }
 
+export function resolveProductImage(product: {
+  name: string;
+  image_url?: string | null;
+}): string | null {
+  const uploaded = (product.image_url || "").trim();
+  if (uploaded) return uploaded;
+  return getProductPhoto(product.name);
+}
+
 export function getCategoryTint(category: string): {
   bg: string;
   text: string;
+  gradient: string;
 } {
   const lower = (category || "").toLowerCase();
-  if (lower.includes("sweet")) return { bg: "bg-[#FFCC29]", text: "text-[#18132B]" };
-  if (lower.includes("veg")) return { bg: "bg-[#10B981]", text: "text-[#18132B]" };
-  if (lower.includes("baker")) return { bg: "bg-[#FB923C]", text: "text-[#18132B]" };
+  if (lower.includes("sweet"))
+    return {
+      bg: "bg-[#FFCC29]",
+      text: "text-[#18132B]",
+      gradient: "bg-gradient-to-br from-[#FFCC29] via-[#FDE68A] to-[#FFF8EB]",
+    };
+  if (lower.includes("veg"))
+    return {
+      bg: "bg-[#10B981]",
+      text: "text-[#18132B]",
+      gradient: "bg-gradient-to-br from-[#10B981] via-[#6EE7B7] to-[#ECFDF5]",
+    };
+  if (lower.includes("baker"))
+    return {
+      bg: "bg-[#FB923C]",
+      text: "text-[#18132B]",
+      gradient: "bg-gradient-to-br from-[#FB923C] via-[#FDBA74] to-[#FFF7ED]",
+    };
   if (lower.includes("chat") || lower.includes("snack"))
-    return { bg: "bg-[#FF5A36]", text: "text-white" };
+    return {
+      bg: "bg-[#FF5A36]",
+      text: "text-white",
+      gradient: "bg-gradient-to-br from-[#FF5A36] via-[#FCA5A5] to-[#FFF1F2]",
+    };
   if (lower.includes("fancy") || lower.includes("general"))
-    return { bg: "bg-[#EC4899]", text: "text-white" };
-  if (lower.includes("dairy")) return { bg: "bg-[#2B50EC]", text: "text-white" };
-  return { bg: "bg-[#18132B]", text: "text-white" };
+    return {
+      bg: "bg-[#EC4899]",
+      text: "text-white",
+      gradient: "bg-gradient-to-br from-[#EC4899] via-[#F9A8D4] to-[#FDF2F8]",
+    };
+  if (lower.includes("dairy"))
+    return {
+      bg: "bg-[#2B50EC]",
+      text: "text-white",
+      gradient: "bg-gradient-to-br from-[#2B50EC] via-[#93C5FD] to-[#EFF6FF]",
+    };
+  return {
+    bg: "bg-[#FFCC29]",
+    text: "text-[#18132B]",
+    gradient: "bg-gradient-to-br from-[#FFCC29] via-[#FDE68A] to-[#FFF8EB]",
+  };
 }

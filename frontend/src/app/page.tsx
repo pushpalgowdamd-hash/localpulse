@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { StockIndicator } from "@/components/StockIndicator";
 import { useUserLocation } from "@/hooks/useUserLocation";
 import { api, formatDistance, formatINR, formatMinutesAgo } from "@/lib/api";
-import { getCategoryTint, getProductPhoto } from "@/lib/productPhotos";
+import { getCategoryTint, resolveProductImage } from "@/lib/productPhotos";
 import type { Product, ShopSummary } from "@/lib/types";
 
 const MapLibreMap3D = dynamic(
@@ -412,7 +412,7 @@ export default function DiscoverPage() {
             className="flex gap-5 overflow-x-auto no-scrollbar pb-4 pt-1 snap-x snap-mandatory"
           >
             {carouselItems.slice(0, 14).map(({ product, shop }) => {
-              const photo = getProductPhoto(product.name);
+              const photo = resolveProductImage(product);
               const tint = getCategoryTint(product.category);
               return (
                 <article
@@ -430,9 +430,12 @@ export default function DiscoverPage() {
                         />
                       ) : (
                         <div
-                          className={`w-full h-full flex items-center justify-center ${tint.bg} ${tint.text}`}
+                          className={`w-full h-full flex flex-col items-center justify-center gap-1.5 ${tint.gradient} text-[#18132B]`}
                         >
-                          <Store className="w-10 h-10" strokeWidth={2} />
+                          <Store className="w-8 h-8" strokeWidth={2} />
+                          <span className="text-[11px] font-extrabold uppercase tracking-[0.08em]">
+                            {product.category}
+                          </span>
                         </div>
                       )}
 

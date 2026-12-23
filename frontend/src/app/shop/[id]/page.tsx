@@ -18,7 +18,7 @@ import {
 import { useState } from "react";
 import { StockIndicator } from "@/components/StockIndicator";
 import { api, formatINR, formatMinutesAgo, isValidIndianPhone } from "@/lib/api";
-import { getCategoryTint, getProductPhoto } from "@/lib/productPhotos";
+import { getCategoryTint, resolveProductImage } from "@/lib/productPhotos";
 import type { Product, ReservationResponse, StockStatus } from "@/lib/types";
 
 export default function ShopDetailPage() {
@@ -230,7 +230,7 @@ export default function ShopDetailPage() {
           <div className="divide-y-[2px] divide-[#18132B]/15">
             {shop.products.map((prod) => {
               const isOut = prod.effective_status === "OUT_OF_STOCK";
-              const photo = getProductPhoto(prod.name);
+              const photo = resolveProductImage(prod);
               const tint = getCategoryTint(prod.category);
 
               return (
@@ -248,7 +248,7 @@ export default function ShopDetailPage() {
                         />
                       ) : (
                         <div
-                          className={`w-full h-full flex items-center justify-center ${tint.bg} ${tint.text}`}
+                          className={`w-full h-full flex items-center justify-center ${tint.gradient} text-[#18132B]`}
                         >
                           <Store className="w-6 h-6" strokeWidth={2.2} />
                         </div>
