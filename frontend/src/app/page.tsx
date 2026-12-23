@@ -25,13 +25,13 @@ import { api, formatDistance, formatINR, formatMinutesAgo } from "@/lib/api";
 import { getCategoryTint, getProductPhoto } from "@/lib/productPhotos";
 import type { Product, ShopSummary } from "@/lib/types";
 
-const MapView = dynamic(
-  () => import("@/components/MapView").then((mod) => mod.MapView),
+const MapLibreMap3D = dynamic(
+  () => import("@/components/MapLibreMap3D").then((mod) => mod.MapLibreMap3D),
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full min-h-[420px] rounded-[28px] border-[2.5px] border-[#18132B] bg-[#E8F4E5] shadow-[6px_6px_0px_#18132B] flex items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]">
-        Loading 3D Snap Map...
+      <div className="w-full h-full min-h-[420px] rounded-[24px] border-[2px] border-[#18132B] bg-[#FFF8EB] shadow-[6px_6px_0px_#18132B] flex items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#18132B]">
+        Loading 3D map...
       </div>
     ),
   }
@@ -76,7 +76,9 @@ export default function DiscoverPage() {
   const queryLat = location.lat ?? FALLBACK_QUERY_LAT;
   const queryLng = location.lng ?? FALLBACK_QUERY_LNG;
 
-  const { data, isLoading, error } = useQuery({
+  const [isSlowLoad, setIsSlowLoad] = useState(false);
+
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: [
       "nearby-shops",
       queryLat.toFixed(4),
@@ -84,22 +86,46 @@ export default function DiscoverPage() {
       debouncedQuery,
       selectedCategory,
     ],
-    queryFn: () =>
-      api.getNearbyShopsWithMeta({
-        lat: queryLat,
-        lng: queryLng,
-        radius_km: 1,
-        auto_expand: true,
-        q: debouncedQuery || undefined,
-        category:
-          selectedCategory === "Offers" || selectedCategory === "All"
-            ? undefined
-            : selectedCategory,
-        offers_only: selectedCategory === "Offers",
-      }),
-    enabled: location.status !== "idle",
+    queryFn: async () => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15_000);
+      try {
+        return await Promise.race([
+          api.getNearbyShopsWithMeta({
+            lat: queryLat,
+            lng: queryLng,
+            radius_km: 1,
+            auto_expand: true,
+            q: debouncedQuery || undefined,
+            category:
+              selectedCategory === "Offers" || selectedCategory === "All"
+                ? undefined
+                : selectedCategory,
+            offers_only: selectedCategory === "Offers",
+          }),
+          new Promise<never>((_, reject) => {
+            controller.signal.addEventListener("abort", () => {
+              reject(new Error("Live server is still waking up. Tap Retry to try again."));
+            });
+          }),
+        ]);
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    },
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: false,
     retry: 1,
   });
+
+  useEffect(() => {
+    if (!isLoading && !isFetching) {
+      setIsSlowLoad(false);
+      return;
+    }
+    const timer = setTimeout(() => setIsSlowLoad(true), 2500);
+    return () => clearTimeout(timer);
+  }, [isLoading, isFetching]);
 
   const shops = useMemo(() => data?.shops ?? [], [data?.shops]);
   const matchedRadiusKm = data?.matchedRadiusKm ?? null;
@@ -281,7 +307,7 @@ export default function DiscoverPage() {
               transition={{ duration: 0.35, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6 h-[420px] sm:h-[480px] lg:h-[510px]"
             >
-              <MapView
+              <MapLibreMap3D
                 shops={shops}
                 userLat={location.lat}
                 userLng={location.lng}
@@ -337,31 +363,48 @@ export default function DiscoverPage() {
         </div>
 
         {error && (
-          <div className="nb-card rounded-2xl p-6 bg-[#FFF1F2] border-[#18132B]">
-            <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#BE123C]">
-              Could not reach live inventory
-            </p>
-            <p className="text-[14px] font-medium text-[#18132B] mt-1">
-              {(error as Error).message}
-            </p>
+          <div className="nb-card rounded-2xl p-6 bg-[#FFF1F2] border-[#18132B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#BE123C]">
+                Could not reach live inventory
+              </p>
+              <p className="text-[14px] font-medium text-[#18132B] mt-1">
+                {(error as Error).message}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="nb-btn px-4 py-2 rounded-full bg-[#FFCC29] text-[#18132B] text-[13px] font-extrabold shrink-0"
+            >
+              Retry now
+            </button>
           </div>
         )}
 
         {isLoading ? (
-          <div className="flex gap-4 overflow-hidden">
-            {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                className="nb-card rounded-2xl w-[270px] shrink-0 overflow-hidden animate-pulse"
-              >
-                <div className="h-44 bg-[#18132B]/10" />
-                <div className="p-4 space-y-2.5">
-                  <div className="h-4 w-3/4 bg-[#18132B]/10 rounded" />
-                  <div className="h-3 w-1/2 bg-[#18132B]/10 rounded" />
-                  <div className="h-7 w-1/3 bg-[#18132B]/10 rounded-full mt-3" />
-                </div>
+          <div className="space-y-4">
+            {isSlowLoad && (
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFCC29] border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[12px] font-extrabold text-[#18132B]">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2B50EC] animate-pulse border border-[#18132B]" />
+                <span>Waking up live server...</span>
               </div>
-            ))}
+            )}
+            <div className="flex gap-4 overflow-hidden">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="nb-card rounded-2xl w-[270px] shrink-0 overflow-hidden animate-pulse"
+                >
+                  <div className="h-44 bg-[#18132B]/10" />
+                  <div className="p-4 space-y-2.5">
+                    <div className="h-4 w-3/4 bg-[#18132B]/10 rounded" />
+                    <div className="h-3 w-1/2 bg-[#18132B]/10 rounded" />
+                    <div className="h-7 w-1/3 bg-[#18132B]/10 rounded-full mt-3" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         ) : carouselItems.length > 0 ? (
           <div

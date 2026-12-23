@@ -202,7 +202,7 @@ export function MapLibreMap3D({
     }
   }, [hasRealUserLocation, userLat, userLng]);
 
-  // Update Shop Markers & fitBounds to include both user & shops
+  // Update Shop Markers & fitBounds cleanly to all valid shop coordinates
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -212,10 +212,23 @@ export function MapLibreMap3D({
     }
     markersRef.current = [];
 
-    for (const shop of shops) {
+    const validShops = shops
+      .map((shop) => ({
+        shop,
+        lat: Number(shop.latitude),
+        lng: Number(shop.longitude),
+      }))
+      .filter(
+        ({ lat, lng }) =>
+          Number.isFinite(lat) &&
+          Number.isFinite(lng) &&
+          Math.abs(lat) <= 90 &&
+          Math.abs(lng) <= 180
+      );
+
+    for (const { shop, lat, lng } of validShops) {
       const isActive = shop.id === selectedShop?.id;
       const pinBg = PIN_COLOR[shop.primary_status] || "#E5E7EB";
-      const pinFg = PIN_TEXT[shop.primary_status] || "#18132B";
 
       const el = document.createElement("button");
       el.type = "button";
@@ -270,45 +283,58 @@ export function MapLibreMap3D({
         e.stopPropagation();
         onSelectShop(shop.id);
         map.easeTo({
-          center: [shop.longitude, shop.latitude],
+          center: [lng, lat],
           pitch: 52,
           duration: 500,
         });
       });
 
       const marker = new maplibregl.Marker({ element: el, anchor: "bottom" })
-        .setLngLat([shop.longitude, shop.latitude])
+        .setLngLat([lng, lat])
         .addTo(map);
       markersRef.current.push(marker);
     }
 
-    const shouldFit =
-      (!hasFittedRef.current && (shops.length > 0 || (hasRealUserLocation && userLat !== null && userLng !== null))) ||
-      (!hasFittedWithUserRef.current && hasRealUserLocation && userLat !== null && userLng !== null && shops.length > 0);
-
-    if (shouldFit) {
+    // Fit cleanly to valid shop markers so all 6 pins stay separated and readable
+    if (!hasFittedRef.current && validShops.length > 0) {
       const bounds = new maplibregl.LngLatBounds();
-      for (const s of shops) {
-        bounds.extend([s.longitude, s.latitude]);
-      }
-      if (hasRealUserLocation && userLat !== null && userLng !== null) {
-        bounds.extend([userLng, userLat]);
+      for (const { lng, lat } of validShops) {
+        bounds.extend([lng, lat]);
       }
       if (!bounds.isEmpty()) {
         map.fitBounds(bounds, {
-          padding: { top: 64, right: 64, bottom: 132, left: 64 },
-          maxZoom: 15.8,
-          pitch: 50,
-          bearing: -16,
-          duration: 750,
+          padding: { top: 64, right: 64, bottom: 140, left: 64 },
+          maxZoom: 16.5,
+          pitch: 45,
+          bearing: -12,
+          duration: 650,
         });
         hasFittedRef.current = true;
-        if (hasRealUserLocation && userLat !== null && userLng !== null && shops.length > 0) {
-          hasFittedWithUserRef.current = true;
-        }
       }
     }
   }, [shops, selectedShop?.id, hasRealUserLocation, userLat, userLng, onSelectShop]);
+
+  const handleFitAllShops = () => {
+    const map = mapRef.current;
+    if (!map) return;
+    const bounds = new maplibregl.LngLatBounds();
+    for (const s of shops) {
+      const lat = Number(s.latitude);
+      const lng = Number(s.longitude);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        bounds.extend([lng, lat]);
+      }
+    }
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, {
+        padding: { top: 64, right: 64, bottom: 140, left: 64 },
+        maxZoom: 16.5,
+        pitch: 45,
+        bearing: -12,
+        duration: 600,
+      });
+    }
+  };
 
   return (
     <div className="relative w-full h-full min-h-[420px] rounded-[28px] overflow-hidden border-[2.5px] border-[#18132B] shadow-[6px_6px_0px_#18132B] bg-[#FFF8EB]">
@@ -321,11 +347,23 @@ export function MapLibreMap3D({
           Drag to rotate 3D
         </span>
 
+        {shops.length > 0 && (
+          <button
+            type="button"
+            onClick={handleFitAllShops}
+            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[11px] font-extrabold text-[#18132B] hover:bg-[#FFCC29]"
+          >
+            <MapPin className="w-3.5 h-3.5 text-[#FF5A36]" strokeWidth={2.4} />
+            View all shops
+          </button>
+        )}
+
         {onLocateMe && (
           <button
             type="button"
             onClick={() => {
               hasFittedRef.current = false;
+              hasFittedWithUserRef.current = false;
               onLocateMe();
             }}
             className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFCC29] text-[11px] font-extrabold text-[#18132B]"
