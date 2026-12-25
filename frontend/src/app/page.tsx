@@ -14,6 +14,8 @@ import {
   Crosshair,
   MapPin,
   MessageCircle,
+  Mic,
+  MicOff,
   Search,
   Store,
   X,
@@ -64,6 +66,102 @@ export default function DiscoverPage() {
   const location = useUserLocation();
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+
+  const toggleVoiceSearch = () => {
+    setVoiceError(null);
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognitionAPI =
+      typeof window !== "undefined"
+        ? (
+            window as unknown as {
+              SpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                maxAlternatives: number;
+                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                onerror: ((e: { error: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+              };
+              webkitSpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                maxAlternatives: number;
+                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                onerror: ((e: { error: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+              };
+            }
+          ).SpeechRecognition ||
+          (
+            window as unknown as {
+              webkitSpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                maxAlternatives: number;
+                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                onerror: ((e: { error: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+              };
+            }
+          ).webkitSpeechRecognition
+        : undefined;
+
+    if (!SpeechRecognitionAPI) {
+      setVoiceError("Voice search is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+
+    const recognition = new SpeechRecognitionAPI();
+    recognition.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-IN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const raw = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
+      const transcript = raw.replace(/[.,!?।॥\s]+$/g, "").trim();
+      if (transcript) {
+        setSearchInput(transcript);
+        setDebouncedQuery(transcript);
+      }
+      setIsListening(false);
+    };
+
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      if (event.error === "not-allowed") {
+        setVoiceError("Microphone permission denied. Allow mic access to use voice search.");
+      } else if (event.error !== "aborted") {
+        setVoiceError("Could not hear clearly. Please try again.");
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setVoiceError("Could not start microphone. Please check browser permissions.");
+    }
+  };
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
   const carouselRef = useRef<HTMLDivElement | null>(null);
@@ -240,23 +338,46 @@ export default function DiscoverPage() {
                     type="text"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search haalu, curd, jalebi, tomato..."
+                    placeholder={
+                      isListening
+                        ? "Listening... speak any item in any language"
+                        : "Search haalu, curd, jalebi, tomato..."
+                    }
                     aria-label="Search nearby stock"
-                    className="nb-input w-full h-13 py-3 pl-11 pr-10 rounded-full bg-white text-[15px] font-semibold text-[#18132B] placeholder:text-[#18132B]/45"
+                    className="nb-input w-full h-13 py-3 pl-11 pr-20 rounded-full bg-white text-[15px] font-semibold text-[#18132B] placeholder:text-[#18132B]/45"
                   />
-                  {searchInput && (
+                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {searchInput && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchInput("");
+                          setDebouncedQuery("");
+                        }}
+                        aria-label="Clear search"
+                        className="p-1.5 rounded-full hover:bg-[#FFCC29] text-[#18132B]"
+                      >
+                        <X className="w-4 h-4" strokeWidth={2.5} />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setSearchInput("");
-                        setDebouncedQuery("");
-                      }}
-                      aria-label="Clear search"
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-[#FFCC29] text-[#18132B]"
+                      onClick={toggleVoiceSearch}
+                      aria-label={isListening ? "Stop voice search" : "Start voice search"}
+                      title={isListening ? "Stop listening" : "Search by voice"}
+                      className={`p-2 rounded-full border-[1.5px] border-[#18132B] transition-all ${
+                        isListening
+                          ? "bg-[#FF5A36] text-white animate-pulse"
+                          : "bg-[#FFF8EB] text-[#18132B] hover:bg-[#FFCC29]"
+                      }`}
                     >
-                      <X className="w-4 h-4" strokeWidth={2.5} />
+                      {isListening ? (
+                        <MicOff className="w-4 h-4" strokeWidth={2.5} />
+                      ) : (
+                        <Mic className="w-4 h-4" strokeWidth={2.5} />
+                      )}
                     </button>
-                  )}
+                  </div>
                 </div>
 
                 <button
@@ -266,6 +387,12 @@ export default function DiscoverPage() {
                   Check stock
                 </button>
               </form>
+
+              {voiceError && (
+                <p className="text-[12px] font-bold text-[#FF5A36] bg-white/90 border-[1.5px] border-[#18132B] rounded-xl px-3 py-1.5 max-w-xl">
+                  {voiceError}
+                </p>
+              )}
 
               {/* Clickable Local Word Chips */}
               <div className="flex flex-wrap items-center gap-2">
