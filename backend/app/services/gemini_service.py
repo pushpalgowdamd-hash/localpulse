@@ -215,12 +215,13 @@ def _invoke_gemini_json(
 # ---------------------------------------------------------------------------
 
 SEARCH_SYSTEM_INSTRUCTION = (
-    "You are LocalPulse's multilingual semantic search engine for neighborhood shops in India. "
-    "Understand English, Kannada/Kanglish (haalu/halu=milk, mosaru/musuru/mosru=curd, motte=eggs, "
-    "akki=rice, sakkare=sugar, hittu=atta/flour, kothambari=coriander), Hindi/Hinglish "
-    "(doodh/dood/dud=milk, dahi=curd, anda=eggs, chawal=rice, cheeni=sugar, dhania=coriander), "
-    "typos, phonetic spellings, and slang. Match the customer's query ONLY to genuinely relevant "
-    "products from the provided catalog JSON by copying their exact `id` UUID into `product_id`. "
+    "You are LocalPulse's universal multilingual semantic search engine for neighborhood shops. "
+    "Understand ANY language, native script, or Romanized phonetic transliteration worldwide "
+    "(e.g., Kannada haalu/mosaru/musuru, Hindi doodh/dood/dahi, Tamil paal/thayir/பால், "
+    "Telugu paalu/perugu/పాలు, Malayalam paal/thairu, Bengali, Marathi, Gujarati, Spanish leche, "
+    "French lait, Arabic, etc.), as well as typos, slang, and partial words. "
+    "Match the customer's query ONLY to genuinely relevant products from the provided catalog JSON "
+    "by copying their exact `id` UUID into `product_id`. "
     "Keep `canonical_query` strictly 1-3 lowercase English words (no sentences or reasoning). "
     "Sort highest relevance_score first."
 )

@@ -218,9 +218,9 @@ export default function DiscoverPage() {
 
               {/* Location-Agnostic Subtitle */}
               <p className="text-[16px] sm:text-[18px] font-medium text-[#18132B]/85 max-w-xl leading-relaxed">
-                See what nearby shops have on the shelf right now. Search in
-                English, Kannada, or Hindi and hold items for a 15-minute pickup
-                on WhatsApp.
+                See what nearby shops have on the shelf right now. Search in any
+                language or script and hold items for a 15-minute pickup on
+                WhatsApp.
               </p>
 
               {/* Search Bar */}
@@ -697,8 +697,8 @@ export default function DiscoverPage() {
                 Search in your own words
               </h3>
               <p className="text-[14px] font-medium text-[#18132B]/75 mt-2 leading-relaxed">
-                Type English, Kannada, or Hindi terms like haalu, mosaru, or
-                samosa. PostGIS ranks every matching shelf by real distance.
+                Type in any language, script, or phonetic spelling. PostGIS
+                ranks every matching shelf by real distance.
               </p>
             </div>
 

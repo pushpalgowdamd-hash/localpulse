@@ -310,7 +310,7 @@ function AuthContent() {
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
-              <span>Search in English, Kannada, or Hindi</span>
+              <span>Search in any language or script</span>
             </li>
             <li className="flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-[#18132B] mt-0.5 shrink-0" strokeWidth={2.3} />
