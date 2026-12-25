@@ -7,13 +7,15 @@ import {
   Check,
   ExternalLink,
   MessageSquare,
+  Mic,
+  MicOff,
   Phone,
   Plus,
   Send,
   Store,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { StockIndicator } from "@/components/StockIndicator";
 import { VendorProductRow } from "@/components/VendorProductRow";
@@ -46,8 +48,103 @@ function VendorConsoleContent() {
   const [showAddModal, setShowAddModal] = useState(false);
 
   const [waMessage, setWaMessage] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const [lastWebhookReply, setLastWebhookReply] =
     useState<WhatsappWebhookResponse | null>(null);
+
+  const toggleVoiceInput = () => {
+    setVoiceError(null);
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognitionAPI =
+      typeof window !== "undefined"
+        ? (
+            window as unknown as {
+              SpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                maxAlternatives: number;
+                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                onerror: ((e: { error: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+              };
+              webkitSpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                maxAlternatives: number;
+                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                onerror: ((e: { error: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+              };
+            }
+          ).SpeechRecognition ||
+          (
+            window as unknown as {
+              webkitSpeechRecognition?: new () => {
+                lang: string;
+                interimResults: boolean;
+                maxAlternatives: number;
+                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+                onerror: ((e: { error: string }) => void) | null;
+                onend: (() => void) | null;
+                start: () => void;
+                stop: () => void;
+              };
+            }
+          ).webkitSpeechRecognition
+        : undefined;
+
+    if (!SpeechRecognitionAPI) {
+      setVoiceError("Voice input is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+
+    const recognition = new SpeechRecognitionAPI();
+    recognition.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-IN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      const raw = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
+      const transcript = raw.replace(/[.,!?।॥\s]+$/g, "").trim();
+      if (transcript) {
+        setWaMessage(transcript);
+      }
+      setIsListening(false);
+    };
+
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      if (event.error === "not-allowed") {
+        setVoiceError("Microphone permission denied. Allow mic access to use voice input.");
+      } else if (event.error !== "aborted") {
+        setVoiceError("Could not hear clearly. Please try again.");
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setVoiceError("Could not start microphone. Please check browser permissions.");
+    }
+  };
 
   const [phoneInput, setPhoneInput] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -387,13 +484,36 @@ function VendorConsoleContent() {
               }}
               className="flex flex-col sm:flex-row gap-2.5"
             >
-              <input
-                type="text"
-                value={waMessage}
-                onChange={(e) => setWaMessage(e.target.value)}
-                placeholder='Type any stock update (e.g. "curd, 2 packets left", "haalu out", "Amul butter 10")'
-                className="lp-input flex-1 h-10 px-3.5 rounded-lg text-[13px] font-medium"
-              />
+              <div className="relative flex-1 flex items-center">
+                <input
+                  type="text"
+                  value={waMessage}
+                  onChange={(e) => setWaMessage(e.target.value)}
+                  placeholder={
+                    isListening
+                      ? "Listening... speak your stock update"
+                      : 'Type or speak any stock update (e.g. "curd, 2 packets left", "haalu out")'
+                  }
+                  className="lp-input w-full h-10 pl-3.5 pr-11 rounded-lg text-[13px] font-medium"
+                />
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  aria-label={isListening ? "Stop voice input" : "Speak stock update"}
+                  title={isListening ? "Stop listening" : "Speak stock update"}
+                  className={`absolute right-1.5 p-1.5 rounded-md border-[1.5px] border-[#18132B] transition-all ${
+                    isListening
+                      ? "bg-[#FF5A36] text-white animate-pulse"
+                      : "bg-[#FFF8EB] text-[#18132B] hover:bg-[#FFCC29]"
+                  }`}
+                >
+                  {isListening ? (
+                    <MicOff className="w-3.5 h-3.5" strokeWidth={2.4} />
+                  ) : (
+                    <Mic className="w-3.5 h-3.5" strokeWidth={2.4} />
+                  )}
+                </button>
+              </div>
               <button
                 type="submit"
                 disabled={!waMessage.trim() || webhookMutation.isPending}
