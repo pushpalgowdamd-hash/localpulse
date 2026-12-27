@@ -26,7 +26,7 @@ const LocationPickerMap = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-[320px] rounded-xl border-[1.5px] border-[#18132B] bg-[#FFF8EB] flex items-center justify-center text-[12px] font-bold uppercase text-[#18132B]">
+      <div className="w-full h-[320px] rounded-xl border border-[#E2E2DA] bg-[#F5F5F0] flex items-center justify-center text-[12px] font-bold uppercase text-[#111111]">
         Loading map picker...
       </div>
     ),
@@ -147,29 +147,29 @@ function VendorRegisterContent() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#FFF8EB] px-4 sm:px-8 py-10">
+    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] px-4 sm:px-8 py-10">
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between gap-3 mb-6">
           <Link
             href="/"
-            className="lp-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white text-[13px] font-bold text-[#18132B] hover:bg-[#FFCC29]"
+            className="lp-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white text-[13px] font-bold text-[#111111] hover:bg-[#D2FF00]"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={2.2} />
             Back to Discover
           </Link>
-          <span className="text-[12px] font-bold text-[#18132B]/65">
+          <span className="text-[12px] font-bold text-[#111111]/65">
             Step {step} of 3
           </span>
         </div>
 
         <div className="lp-panel rounded-2xl overflow-hidden">
           {/* Header & Progress Bar */}
-          <div className="bg-[#FFCC29] border-b-[1.5px] border-[#18132B] px-6 sm:px-8 py-6">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#18132B]/80">
+          <div className="bg-[#D2FF00] border-b border-[#E2E2DA] px-6 sm:px-8 py-6">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#111111]/80">
               <Store className="w-3.5 h-3.5" strokeWidth={2.3} />
               <span>Vendor Onboarding</span>
             </div>
-            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.02em] text-[#18132B] mt-1">
+            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.02em] text-[#111111] mt-1">
               Register your neighborhood shop
             </h1>
 
@@ -181,17 +181,17 @@ function VendorRegisterContent() {
                 return (
                   <div key={s.num} className="space-y-1.5">
                     <div
-                      className={`h-2 rounded-full border border-[#18132B] transition-colors ${
+                      className={`h-2 rounded-full border border-[#0F172A] transition-colors ${
                         done
                           ? "bg-[#10B981]"
                           : active
-                          ? "bg-[#2B50EC]"
+                          ? "bg-[#059669]"
                           : "bg-white"
                       }`}
                     />
                     <p
                       className={`text-[11px] font-bold ${
-                        active || done ? "text-[#18132B]" : "text-[#18132B]/55"
+                        active || done ? "text-[#111111]" : "text-[#111111]/55"
                       }`}
                     >
                       {s.num}. {s.label}
@@ -207,7 +207,7 @@ function VendorRegisterContent() {
               <form onSubmit={handleStep1Next} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
                       Shop Name *
                     </label>
                     <input
@@ -220,7 +220,7 @@ function VendorRegisterContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
                       Owner Name *
                     </label>
                     <input
@@ -236,7 +236,7 @@ function VendorRegisterContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
                       Category *
                     </label>
                     <select
@@ -252,7 +252,7 @@ function VendorRegisterContent() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
                       Opening Hours
                     </label>
                     <input
@@ -266,7 +266,7 @@ function VendorRegisterContent() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
                     Street Address / Landmark *
                   </label>
                   <input
@@ -281,7 +281,7 @@ function VendorRegisterContent() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
                       Phone Number (Login) *
                     </label>
                     <input
@@ -294,7 +294,7 @@ function VendorRegisterContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/70">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
                       WhatsApp Number
                     </label>
                     <input
@@ -308,7 +308,7 @@ function VendorRegisterContent() {
                 </div>
 
                 {errorMsg && (
-                  <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border-[1.5px] border-[#18132B] bg-[#FEE2E2] p-3">
+                  <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border border-[#E2E2DA] bg-[#FEE2E2] p-3">
                     {errorMsg}
                   </p>
                 )}
@@ -316,13 +316,13 @@ function VendorRegisterContent() {
                 <div className="pt-3 flex items-center justify-between gap-4">
                   <Link
                     href="/auth"
-                    className="text-[13px] font-bold text-[#18132B]/70 hover:text-[#18132B] underline underline-offset-4"
+                    className="text-[13px] font-bold text-[#111111]/70 hover:text-[#111111] underline underline-offset-4"
                   >
                     Already registered? Sign in
                   </Link>
                   <button
                     type="submit"
-                    className="lp-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#18132B] text-white text-[14px] font-bold hover:bg-[#2B50EC]"
+                    className="lp-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#059669] text-white text-[14px] font-bold hover:bg-[#059669]"
                   >
                     <span>Next: Pin Shop</span>
                     <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
@@ -334,11 +334,11 @@ function VendorRegisterContent() {
             {step === 2 && (
               <div className="space-y-5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#18132B]">
-                    <MapPin className="w-4 h-4 text-[#FF5A36]" strokeWidth={2.3} />
+                  <div className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#111111]">
+                    <MapPin className="w-4 h-4 text-[#E11D48]" strokeWidth={2.3} />
                     <span>Drag the pin or click the map at your storefront</span>
                   </div>
-                  <span className="text-[12px] font-bold text-[#18132B]/70 tabular-nums">
+                  <span className="text-[12px] font-bold text-[#111111]/70 tabular-nums">
                     {latitude.toFixed(5)}, {longitude.toFixed(5)}
                   </span>
                 </div>
@@ -354,7 +354,7 @@ function VendorRegisterContent() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/65">
                       Latitude
                     </label>
                     <input
@@ -366,7 +366,7 @@ function VendorRegisterContent() {
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#18132B]/65">
+                    <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/65">
                       Longitude
                     </label>
                     <input
@@ -383,7 +383,7 @@ function VendorRegisterContent() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="lp-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white text-[#18132B] text-[13px] font-bold hover:bg-[#FFCC29]"
+                    className="lp-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white text-[#111111] text-[13px] font-bold hover:bg-[#D2FF00]"
                   >
                     <ArrowLeft className="w-4 h-4" strokeWidth={2.2} />
                     Back
@@ -391,7 +391,7 @@ function VendorRegisterContent() {
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="lp-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#18132B] text-white text-[14px] font-bold hover:bg-[#2B50EC]"
+                    className="lp-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#059669] text-white text-[14px] font-bold hover:bg-[#059669]"
                   >
                     <span>Next: Shop Photos</span>
                     <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
@@ -403,11 +403,11 @@ function VendorRegisterContent() {
             {step === 3 && (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
-                  <h2 className="font-display text-[18px] font-extrabold text-[#18132B] flex items-center gap-2">
-                    <Camera className="w-4 h-4 text-[#2B50EC]" strokeWidth={2.2} />
+                  <h2 className="font-display text-[18px] font-extrabold text-[#111111] flex items-center gap-2">
+                    <Camera className="w-4 h-4 text-[#059669]" strokeWidth={2.2} />
                     <span>Upload storefront &amp; shelf photos</span>
                   </h2>
-                  <p className="text-[13px] font-medium text-[#18132B]/65 mt-1">
+                  <p className="text-[13px] font-medium text-[#111111]/65 mt-1">
                     Stored in Supabase Storage and shown on Customer Discover
                     cards and map popups. Optional — you can also add photos
                     later.
@@ -427,10 +427,10 @@ function VendorRegisterContent() {
                   type="button"
                   disabled={isUploading}
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-8 px-4 rounded-xl border-[1.5px] border-dashed border-[#18132B] bg-[#FFF8EB] hover:bg-[#FFCC29]/30 transition-colors flex flex-col items-center justify-center gap-2 text-center"
+                  className="w-full py-8 px-4 rounded-xl border-[1.5px] border-dashed border-[#0F172A] bg-[#F5F5F0] hover:bg-[#D2FF00]/30 transition-colors flex flex-col items-center justify-center gap-2 text-center"
                 >
-                  <Upload className="w-6 h-6 text-[#18132B]" strokeWidth={2} />
-                  <span className="text-[14px] font-bold text-[#18132B]">
+                  <Upload className="w-6 h-6 text-[#111111]" strokeWidth={2} />
+                  <span className="text-[14px] font-bold text-[#111111]">
                     {isUploading
                       ? "Uploading to Supabase Storage..."
                       : "Click to upload JPEG, PNG, or WebP (max 5 MB)"}
@@ -438,7 +438,7 @@ function VendorRegisterContent() {
                 </button>
 
                 {uploadError && (
-                  <p className="text-[12px] font-semibold text-[#92400E] rounded-lg border-[1.5px] border-[#18132B] bg-[#FEF3C7] p-3">
+                  <p className="text-[12px] font-semibold text-[#92400E] rounded-lg border border-[#E2E2DA] bg-[#FEF3C7] p-3">
                     {uploadError}
                   </p>
                 )}
@@ -448,7 +448,7 @@ function VendorRegisterContent() {
                     {photos.map((photo, idx) => (
                       <div
                         key={photo.url}
-                        className="relative rounded-xl border-[1.5px] border-[#18132B] overflow-hidden aspect-[4/3] bg-[#FFF8EB]"
+                        className="relative rounded-xl border border-[#E2E2DA] overflow-hidden aspect-[4/3] bg-[#F5F5F0]"
                       >
                         <img
                           src={photo.preview || photo.url}
@@ -461,7 +461,7 @@ function VendorRegisterContent() {
                             setPhotos((prev) => prev.filter((p) => p.url !== photo.url))
                           }
                           aria-label="Remove photo"
-                          className="absolute top-2 right-2 p-1.5 rounded-lg bg-white border border-[#18132B] text-[#18132B] hover:bg-[#FF5A36] hover:text-white"
+                          className="absolute top-2 right-2 p-1.5 rounded-lg bg-white border border-[#0F172A] text-[#111111] hover:bg-[#E11D48] hover:text-white"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={2.2} />
                         </button>
@@ -471,24 +471,24 @@ function VendorRegisterContent() {
                 )}
 
                 {/* Summary Strip */}
-                <div className="rounded-xl bg-[#FFF8EB] border-[1.5px] border-[#18132B] p-4 text-[13px] space-y-1">
-                  <p className="font-bold text-[#18132B]">
-                    {name} <span className="text-[#18132B]/60">({category})</span>
+                <div className="rounded-xl bg-[#F5F5F0] border border-[#E2E2DA] p-4 text-[13px] space-y-1">
+                  <p className="font-bold text-[#111111]">
+                    {name} <span className="text-[#111111]/60">({category})</span>
                   </p>
-                  <p className="text-[#18132B]/75">{address}</p>
-                  <p className="text-[12px] font-semibold text-[#18132B]/65 tabular-nums">
+                  <p className="text-[#111111]/75">{address}</p>
+                  <p className="text-[12px] font-semibold text-[#111111]/65 tabular-nums">
                     Pin: {latitude.toFixed(5)}, {longitude.toFixed(5)} · Hours: {openHours}
                   </p>
                 </div>
 
-                <p className="text-[12px] font-medium text-[#18132B]/65">
+                <p className="text-[12px] font-medium text-[#111111]/65">
                   New shops enter the Admin Pending Approvals queue for
                   verification badge review, and can manage stock immediately on
                   the Vendor Console.
                 </p>
 
                 {errorMsg && (
-                  <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border-[1.5px] border-[#18132B] bg-[#FEE2E2] p-3">
+                  <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border border-[#E2E2DA] bg-[#FEE2E2] p-3">
                     {errorMsg}
                   </p>
                 )}
@@ -497,7 +497,7 @@ function VendorRegisterContent() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="lp-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white text-[#18132B] text-[13px] font-bold hover:bg-[#FFCC29]"
+                    className="lp-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white text-[#111111] text-[13px] font-bold hover:bg-[#D2FF00]"
                   >
                     <ArrowLeft className="w-4 h-4" strokeWidth={2.2} />
                     Back
@@ -505,7 +505,7 @@ function VendorRegisterContent() {
                   <button
                     type="submit"
                     disabled={isSubmitting || isUploading}
-                    className="lp-btn inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#10B981] text-[#18132B] text-[14px] font-bold hover:bg-[#18132B] hover:text-white disabled:opacity-50"
+                    className="lp-btn inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#10B981] text-[#111111] text-[14px] font-bold hover:bg-[#111112] hover:text-white disabled:opacity-50"
                   >
                     <CheckCircle2 className="w-4 h-4" strokeWidth={2.3} />
                     <span>

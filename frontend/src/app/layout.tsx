@@ -1,13 +1,21 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Instrument_Serif, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { Navbar } from "@/components/Navbar";
 import { PageTransition } from "@/components/PageTransition";
 
+const serifFont = Instrument_Serif({
+  subsets: ["latin"],
+  weight: ["400"],
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
 const displayFont = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-display",
   display: "swap",
 });
@@ -32,8 +40,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body className="min-h-screen bg-[#FFF8EB] text-[#18132B] font-sans antialiased selection:bg-[#FFCC29] selection:text-[#18132B]">
+    <html
+      lang="en"
+      className={`${serifFont.variable} ${displayFont.variable} ${bodyFont.variable}`}
+    >
+      <body className="min-h-screen bg-[#F5F5F0] text-[#111111] font-sans antialiased selection:bg-[#D2FF00] selection:text-[#111111]">
         <Providers>
           <div className="min-h-screen flex flex-col">
             <Navbar />

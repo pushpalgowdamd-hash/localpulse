@@ -19,7 +19,7 @@ const STATUS_CONFIG: Record<
   OUT_OF_STOCK: {
     label: "Out",
     bg: "bg-[#FFF1EE]",
-    dot: "bg-[#FF5A36]",
+    dot: "bg-[#E11D48]",
     text: "text-[#9A2710]",
   },
   UNCONFIRMED: {
@@ -41,12 +41,12 @@ export function StockIndicator({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#18132B] shadow-[2px_2px_0px_#18132B] font-bold whitespace-nowrap ${
+      className={`inline-flex items-center gap-1.5 rounded-full border-2 border-[#0F172A] shadow-sm font-bold whitespace-nowrap ${
         cfg.bg
       } ${cfg.text} ${compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"}`}
     >
       <span
-        className={`w-2 h-2 rounded-full border border-[#18132B] shrink-0 ${cfg.dot}`}
+        className={`w-2 h-2 rounded-full border border-[#0F172A] shrink-0 ${cfg.dot}`}
         aria-hidden="true"
       />
       <span>{cfg.label}</span>

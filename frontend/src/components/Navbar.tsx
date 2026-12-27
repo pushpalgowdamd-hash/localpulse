@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight } from "lucide-react";
+import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function Navbar() {
@@ -38,19 +39,19 @@ export function Navbar() {
         ];
 
   return (
-    <header className="sticky top-0 z-40 h-[72px] bg-[#FFCC29] border-b-[2px] border-[#18132B]">
-      <div className="max-w-[1360px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-40 h-[72px] bg-[#111112]/95 backdrop-blur-xl border-b border-white/[0.08]">
+      <div className="max-w-[1400px] mx-auto h-full px-4 sm:px-8 flex items-center justify-between gap-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 font-display text-[22px] sm:text-[24px] font-extrabold tracking-[-0.04em] text-[#18132B] whitespace-nowrap"
+          className="inline-flex items-center gap-2 font-display text-[20px] sm:text-[22px] font-extrabold tracking-[-0.04em] uppercase text-[#F5F5F0] whitespace-nowrap group"
         >
           <span>localpulse</span>
-          <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#FF5A36] border-[1.5px] border-[#18132B] translate-y-[2px]" />
+          <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#D2FF00] transition-transform duration-300 group-hover:scale-125" />
         </Link>
 
         <nav
           aria-label="Primary Navigation"
-          className="hidden md:flex items-center gap-1 bg-[#FFF8EB] border-[1.5px] border-[#18132B] shadow-[2px_2px_0px_#18132B] rounded-full p-1"
+          className="hidden md:flex items-center gap-1 bg-[#1A1A1A] border border-white/[0.08] rounded-full p-1"
         >
           {centerLinks.map((item) => {
             const active =
@@ -61,28 +62,35 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`px-4 py-1.5 rounded-full text-[13px] font-bold transition-colors ${
+                className={`relative px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.09em] transition-colors ${
                   active
-                    ? "bg-[#18132B] text-white"
-                    : "text-[#18132B] hover:bg-[#FFCC29]"
+                    ? "text-[#111111]"
+                    : "text-[#F5F5F0]/75 hover:text-[#F5F5F0]"
                 }`}
               >
-                {item.label}
+                {active && (
+                  <motion.span
+                    layoutId="ln-nav-pill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#D2FF00] -z-0"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-3 shrink-0">
           {user ? (
-            <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#FFF8EB] border-[1.5px] border-[#18132B] text-[11px] font-bold text-[#18132B] capitalize">
+            <div className="flex items-center gap-2.5">
+              <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#1A1A1A] border border-[#D2FF00]/35 text-[10px] font-bold uppercase tracking-[0.1em] text-[#D2FF00]">
                 {user.role}
               </span>
               <button
                 type="button"
                 onClick={signOut}
-                className="px-3 py-1.5 rounded-full text-[13px] font-bold text-[#18132B] hover:underline underline-offset-4 whitespace-nowrap"
+                className="px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] text-[#F5F5F0]/80 hover:text-[#D2FF00] transition-colors whitespace-nowrap"
               >
                 Sign out
               </button>
@@ -90,7 +98,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/auth"
-              className="px-3.5 py-2 rounded-full text-[13px] font-bold text-[#18132B] hover:underline underline-offset-4 whitespace-nowrap"
+              className="px-3.5 py-2 rounded-full text-[11px] font-bold uppercase tracking-[0.08em] text-[#F5F5F0]/80 hover:text-[#D2FF00] transition-colors whitespace-nowrap"
             >
               Sign in
             </Link>
@@ -98,10 +106,10 @@ export function Navbar() {
 
           <Link
             href="/#discover"
-            className="lp-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#18132B] text-white text-[13px] font-bold hover:bg-[#2B50EC] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D2FF00] text-[#111111] text-[11px] font-extrabold uppercase tracking-[0.08em] hover:bg-[#F5F5F0] transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
           >
             <span>Find stock</span>
-            <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.3} />
+            <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
           </Link>
         </div>
       </div>

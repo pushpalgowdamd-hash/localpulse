@@ -27,7 +27,7 @@ export function LocationPickerMap({
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: "https://tiles.openfreemap.org/styles/liberty",
+      style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
       center: [longitude, latitude],
       zoom: 15,
       antialias: true,
@@ -39,9 +39,9 @@ export function LocationPickerMap({
     el.style.width = "28px";
     el.style.height = "28px";
     el.style.borderRadius = "9999px";
-    el.style.backgroundColor = "#FF5A36";
-    el.style.border = "3px solid #18132B";
-    el.style.boxShadow = "2px 3px 0px #18132B";
+    el.style.backgroundColor = "#E11D48";
+    el.style.border = "3px solid #0F172A";
+    el.style.boxShadow = "2px 3px 0px #0F172A";
     el.style.cursor = "grab";
 
     const marker = new maplibregl.Marker({ element: el, draggable: true })
@@ -101,17 +101,17 @@ export function LocationPickerMap({
   };
 
   return (
-    <div className="relative w-full h-[300px] sm:h-[340px] rounded-2xl overflow-hidden border-[2px] border-[#18132B] shadow-[4px_4px_0px_#18132B]">
+    <div className="relative w-full h-[300px] sm:h-[340px] rounded-2xl overflow-hidden border border-[#E2E2DA] shadow-sm">
       <div ref={containerRef} className="w-full h-full" />
       <button
         type="button"
         onClick={handleLocate}
-        className="nb-btn absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFCC29] text-[#18132B] text-[12px] font-extrabold hover:bg-white"
+        className="nb-btn absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D2FF00] text-[#111111] text-[12px] font-extrabold hover:bg-white"
       >
         <Crosshair className="w-3.5 h-3.5" strokeWidth={2.4} />
         Use my GPS
       </button>
-      <div className="absolute bottom-3 left-3 z-10 px-3 py-1 rounded-full bg-white border-[2px] border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[11px] font-extrabold text-[#18132B]">
+      <div className="absolute bottom-3 left-3 z-10 px-3 py-1 rounded-full bg-white border border-[#E2E2DA] shadow-sm text-[11px] font-extrabold text-[#111111]">
         Click map or drag pin to exact storefront
       </div>
     </div>

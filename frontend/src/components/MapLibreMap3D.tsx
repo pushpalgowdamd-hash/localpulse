@@ -10,16 +10,16 @@ import { StockIndicator } from "./StockIndicator";
 
 const PIN_COLOR: Record<StockStatus, string> = {
   IN_STOCK: "#10B981",
-  LOW_STOCK: "#FFCC29",
-  OUT_OF_STOCK: "#FF5A36",
-  UNCONFIRMED: "#E5E7EB",
+  LOW_STOCK: "#F59E0B",
+  OUT_OF_STOCK: "#E11D48",
+  UNCONFIRMED: "#334155",
 };
 
 const PIN_TEXT: Record<StockStatus, string> = {
   IN_STOCK: "#FFFFFF",
-  LOW_STOCK: "#18132B",
+  LOW_STOCK: "#09090B",
   OUT_OF_STOCK: "#FFFFFF",
-  UNCONFIRMED: "#18132B",
+  UNCONFIRMED: "#F8FAFC",
 };
 
 function shortShopName(name: string): string {
@@ -69,7 +69,7 @@ export function MapLibreMap3D({
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: "https://tiles.openfreemap.org/styles/liberty",
+      style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
       center: initialCenter,
       zoom: 14.5,
       pitch: 50,
@@ -83,39 +83,7 @@ export function MapLibreMap3D({
     );
 
     map.on("load", () => {
-      // Warm LocalPulse tint on land / background layers if present
-      const style = map.getStyle();
-      for (const layer of style?.layers || []) {
-        if (layer.type === "background") {
-          try {
-            map.setPaintProperty(layer.id, "background-color", "#FFF8EB");
-          } catch {
-            // ignore
-          }
-        }
-        if (layer.id.toLowerCase().includes("park") && layer.type === "fill") {
-          try {
-            map.setPaintProperty(layer.id, "fill-color", "#D1FAE5");
-          } catch {
-            // ignore
-          }
-        }
-        if (layer.id.toLowerCase().includes("water") && layer.type === "fill") {
-          try {
-            map.setPaintProperty(layer.id, "fill-color", "#BFDBFE");
-          } catch {
-            // ignore
-          }
-        }
-        if (layer.type === "fill-extrusion") {
-          try {
-            map.setPaintProperty(layer.id, "fill-extrusion-color", "#FDE68A");
-            map.setPaintProperty(layer.id, "fill-extrusion-opacity", 0.78);
-          } catch {
-            // ignore
-          }
-        }
-      }
+      // Dark Matter style renders natively in obsidian dark mode
     });
 
     mapRef.current = map;
@@ -165,9 +133,9 @@ export function MapLibreMap3D({
             width:34px;
             height:34px;
             border-radius:9999px;
-            background:#2B50EC;
-            border:2.5px solid #18132B;
-            box-shadow:2px 2px 0px #18132B;
+            background:#059669;
+            border:2.5px solid #0F172A;
+            box-shadow:2px 2px 0px #0F172A;
             display:flex;
             align-items:center;
             justify-content:center;
@@ -182,7 +150,7 @@ export function MapLibreMap3D({
           margin-top:2px;
           padding:2px 8px;
           border-radius:9999px;
-          background:#18132B;
+          background:#0F172A;
           color:#FFFFFF;
           font-size:10px;
           font-weight:800;
@@ -250,10 +218,10 @@ export function MapLibreMap3D({
           gap:5px;
           padding:5px 9px;
           border-radius:9999px;
-          background:${isActive ? "#18132B" : "#FFFFFF"};
-          color:${isActive ? "#FFFFFF" : "#18132B"};
-          border:2px solid #18132B;
-          box-shadow:${isActive ? "3px 3px 0px #FF5A36" : "2px 2px 0px #18132B"};
+          background:${isActive ? "#0F172A" : "#FFFFFF"};
+          color:${isActive ? "#FFFFFF" : "#0F172A"};
+          border:2px solid #0F172A;
+          box-shadow:${isActive ? "3px 3px 0px #E11D48" : "2px 2px 0px #0F172A"};
           font-family:var(--font-body),Inter,sans-serif;
           font-size:11px;
           font-weight:700;
@@ -264,7 +232,7 @@ export function MapLibreMap3D({
             height:9px;
             border-radius:9999px;
             background:${pinBg};
-            border:1.5px solid #18132B;
+            border:1.5px solid #0F172A;
             flex-shrink:0;
           "></span>
           <span>${shortShopName(shop.name)}</span>
@@ -274,7 +242,7 @@ export function MapLibreMap3D({
           height:0;
           border-left:6px solid transparent;
           border-right:6px solid transparent;
-          border-top:7px solid #18132B;
+          border-top:7px solid #0F172A;
           margin-top:-1px;
         "></div>
       `;
@@ -337,13 +305,13 @@ export function MapLibreMap3D({
   };
 
   return (
-    <div className="relative w-full h-full min-h-[420px] rounded-[28px] overflow-hidden border-[2.5px] border-[#18132B] shadow-[6px_6px_0px_#18132B] bg-[#FFF8EB]">
+    <div className="relative w-full h-full min-h-[420px] rounded-[28px] overflow-hidden border border-[#E2E2DA] shadow-sm bg-[#F5F5F0]">
       <div ref={containerRef} className="w-full h-full min-h-[420px]" />
 
       {/* Top-Left Hint + Locate Me */}
       <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#18132B] shadow-[2px_2px_0px_#18132B] text-[11px] font-bold text-[#18132B]">
-          <Compass className="w-3.5 h-3.5 text-[#2B50EC]" strokeWidth={2.4} />
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#0F172A] shadow-sm text-[11px] font-bold text-[#111111]">
+          <Compass className="w-3.5 h-3.5 text-[#059669]" strokeWidth={2.4} />
           Drag to rotate 3D
         </span>
 
@@ -351,9 +319,9 @@ export function MapLibreMap3D({
           <button
             type="button"
             onClick={handleFitAllShops}
-            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[11px] font-extrabold text-[#18132B] hover:bg-[#FFCC29]"
+            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[11px] font-extrabold text-[#111111] hover:bg-[#D2FF00]"
           >
-            <MapPin className="w-3.5 h-3.5 text-[#FF5A36]" strokeWidth={2.4} />
+            <MapPin className="w-3.5 h-3.5 text-[#E11D48]" strokeWidth={2.4} />
             View all shops
           </button>
         )}
@@ -366,7 +334,7 @@ export function MapLibreMap3D({
               hasFittedWithUserRef.current = false;
               onLocateMe();
             }}
-            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FFCC29] text-[11px] font-extrabold text-[#18132B]"
+            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D2FF00] text-[11px] font-extrabold text-[#111111]"
           >
             <Crosshair className="w-3.5 h-3.5" strokeWidth={2.4} />
             {isLocating ? "Locating..." : "Locate Me"}
@@ -376,9 +344,9 @@ export function MapLibreMap3D({
 
       {/* Floating Selected Shop Preview Card */}
       {selectedShop && (
-        <div className="absolute bottom-3 left-3 right-3 z-20 rounded-2xl bg-white border-2 border-[#18132B] shadow-[4px_4px_0px_#18132B] p-3.5 flex items-center justify-between gap-3">
+        <div className="absolute bottom-3 left-3 right-3 z-20 rounded-2xl bg-white border-2 border-[#0F172A] shadow-sm p-3.5 flex items-center justify-between gap-3">
           {selectedShop.photo_url && (
-            <div className="w-14 h-14 rounded-xl border-[1.5px] border-[#18132B] overflow-hidden shrink-0 bg-[#FFF8EB]">
+            <div className="w-14 h-14 rounded-xl border border-[#E2E2DA] overflow-hidden shrink-0 bg-[#F5F5F0]">
               <img
                 src={selectedShop.photo_url}
                 alt={selectedShop.name}
@@ -388,16 +356,16 @@ export function MapLibreMap3D({
           )}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#2B50EC]">
+              <span className="text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#059669]">
                 {selectedShop.category}
               </span>
               <StockIndicator status={selectedShop.primary_status} compact />
             </div>
-            <p className="font-display text-[15px] font-extrabold text-[#18132B] truncate mt-0.5">
+            <p className="font-display text-[15px] font-extrabold text-[#111111] truncate mt-0.5">
               {selectedShop.name}
             </p>
-            <p className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#18132B]/70 tabular-nums">
-              <MapPin className="w-3 h-3 text-[#FF5A36]" strokeWidth={2.4} />
+            <p className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#111111]/70 tabular-nums">
+              <MapPin className="w-3 h-3 text-[#E11D48]" strokeWidth={2.4} />
               <span>{formatDistance(selectedShop.distance_km)}</span>
               <span>·</span>
               <span>{selectedShop.products_count} items</span>
@@ -406,7 +374,7 @@ export function MapLibreMap3D({
 
           <Link
             href={`/shop/${selectedShop.id}`}
-            className="nb-btn shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#18132B] text-white text-[12px] font-bold hover:bg-[#FF5A36]"
+            className="nb-btn shrink-0 inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-[#059669] text-white text-[12px] font-bold hover:bg-[#059669]"
           >
             See shop
             <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.4} />

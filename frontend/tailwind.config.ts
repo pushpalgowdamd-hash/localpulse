@@ -9,15 +9,16 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
+        serif: ["var(--font-serif)", "Georgia", "serif"],
         display: ["var(--font-display)", "Plus Jakarta Sans", "Inter", "sans-serif"],
         sans: ["var(--font-body)", "Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       colors: {
-        sun: "#FFCC29",
-        cream: "#FFF8EB",
-        ink: "#18132B",
-        royal: "#2B50EC",
-        coral: "#FF5A36",
+        lnlime: "#D2FF00",
+        canvas: "#F5F5F0",
+        obsidian: "#111112",
+        charcoal: "#1A1A1A",
+        ink: "#111111",
         emerald: {
           DEFAULT: "#10B981",
           50: "#ECFDF5",
@@ -26,13 +27,15 @@ const config: Config = {
           600: "#059669",
           700: "#047857",
         },
-        hotpink: "#EC4899",
       },
-      boxShadow: {
-        "brut-lg": "6px 6px 0px #18132B",
-        brut: "4px 4px 0px #18132B",
-        "brut-sm": "2px 2px 0px #18132B",
-        "brut-hover": "2px 2px 0px #18132B",
+      keyframes: {
+        marquee: {
+          "0%": { transform: "translateX(0%)" },
+          "100%": { transform: "translateX(-50%)" },
+        },
+      },
+      animation: {
+        marquee: "marquee 24s linear infinite",
       },
     },
   },

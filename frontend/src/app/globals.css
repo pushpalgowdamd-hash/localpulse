@@ -6,20 +6,20 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
-  --lp-sun: #ffcc29;
-  --lp-cream: #fff8eb;
-  --lp-white: #ffffff;
-  --lp-ink: #18132b;
-  --lp-royal: #2b50ec;
-  --lp-coral: #ff5a36;
-  --lp-emerald: #10b981;
-  --lp-pink: #ec4899;
+  --ln-lime: #d2ff00;
+  --ln-canvas: #f5f5f0;
+  --ln-white: #ffffff;
+  --ln-ink: #111111;
+  --ln-dark: #111112;
+  --ln-surface: #1a1a1a;
+  --ln-muted: #5c5c57;
+  --ln-border: #e2e2da;
 }
 
 html,
 body {
-  background-color: var(--lp-cream);
-  color: var(--lp-ink);
+  background-color: var(--ln-canvas);
+  color: var(--ln-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -27,154 +27,113 @@ body {
 @layer components {
   .nb-card {
     background-color: #ffffff;
-    border: 2px solid #18132b;
-    box-shadow: 4px 4px 0px #18132b;
+    border: 1px solid #e2e2da;
+    box-shadow: 0 2px 12px rgba(17, 17, 18, 0.04);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 240ms ease;
+  }
+
+  .nb-card:hover {
+    border-color: #111111;
+    box-shadow: 0 12px 30px rgba(17, 17, 18, 0.08);
   }
 
   .nb-card-sm {
     background-color: #ffffff;
-    border: 2px solid #18132b;
-    box-shadow: 2px 2px 0px #18132b;
+    border: 1px solid #e2e2da;
+    box-shadow: 0 1px 4px rgba(17, 17, 18, 0.04);
   }
 
   .nb-btn {
-    border: 2px solid #18132b;
-    box-shadow: 3px 3px 0px #18132b;
-    transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
   }
 
   .nb-btn:hover:not(:disabled) {
-    transform: translate(1px, 1px);
-    box-shadow: 2px 2px 0px #18132b;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(17, 17, 18, 0.18);
   }
 
   .nb-btn:active:not(:disabled) {
-    transform: translate(3px, 3px);
-    box-shadow: 0px 0px 0px #18132b;
+    transform: translateY(0px) scale(0.98);
   }
 
   .nb-input {
     background-color: #ffffff;
-    border: 2px solid #18132b;
-    color: #18132b;
+    border: 1px solid #d4d4cc;
+    color: #111111;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
   }
 
-  /* Tighter, high-trust dashboard tokens for /auth, /vendor, /analytics, /admin */
   .lp-panel {
     background-color: #ffffff;
-    border: 1.5px solid #18132b;
-    box-shadow: 2px 2px 0px #18132b;
+    border: 1px solid #e2e2da;
+    box-shadow: 0 2px 10px rgba(17, 17, 18, 0.04);
   }
 
   .lp-btn {
-    border: 1.5px solid #18132b;
-    box-shadow: 2px 2px 0px #18132b;
-    transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+    border: 1px solid rgba(17, 17, 17, 0.14);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
   }
 
   .lp-btn:hover:not(:disabled) {
-    transform: translate(1px, 1px);
-    box-shadow: 1px 1px 0px #18132b;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(17, 17, 18, 0.14);
   }
 
   .lp-btn:active:not(:disabled) {
-    transform: translate(2px, 2px);
-    box-shadow: 0px 0px 0px #18132b;
+    transform: translateY(0px) scale(0.98);
   }
 
   .lp-input {
     background-color: #ffffff;
-    border: 1.5px solid #18132b;
-    color: #18132b;
+    border: 1px solid #d4d4cc;
+    color: #111111;
   }
 
   .lp-input:focus {
     outline: none;
-    border-color: #2b50ec;
-    box-shadow: 0 0 0 2px rgba(43, 80, 236, 0.16);
+    border-color: #111111;
+    box-shadow: 0 0 0 3px rgba(210, 255, 0, 0.55);
   }
-}
-
-/* Snap Map styles for MapView.tsx */
-.snap-map-container .leaflet-tile-pane {
-  filter: saturate(1.25) contrast(1.03);
-}
-
-.snap-map-container .leaflet-popup-content-wrapper {
-  border-radius: 18px;
-  padding: 6px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 12px 28px rgba(24, 19, 43, 0.18);
-  border: 1.5px solid rgba(24, 19, 43, 0.08);
-}
-
-.snap-map-container .leaflet-popup-content {
-  margin: 8px 10px;
-}
-
-.snap-map-container .leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.96);
-}
-
-@keyframes snap-hotspot-pulse {
-  0% {
-    transform: translate(-50%, -50%) scale(0.75);
-    opacity: 0.65;
-  }
-  70% {
-    transform: translate(-50%, -50%) scale(1.65);
-    opacity: 0;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1.65);
-    opacity: 0;
-  }
-}
-
-@keyframes snap-radar-pulse {
-  0% {
-    transform: translate(-50%, -50%) scale(0.8);
-    opacity: 0.75;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(2.4);
-    opacity: 0;
-  }
-}
-
-.snap-pin-wrap {
-  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  transform-origin: bottom center;
-}
-
-.snap-pin-wrap:hover,
-.snap-pin-wrap.is-selected {
-  transform: scale(1.18) translateY(-6px);
 }
 
 .nb-input:focus {
   outline: none;
-  box-shadow: 3px 3px 0px #18132b;
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(210, 255, 0, 0.55);
 }
 
-/* MapLibre warm Neo-Brutalist styling */
+/* MapLibre dark gallery styling */
 .maplibregl-canvas {
   outline: none;
 }
 
 .maplibregl-ctrl-group {
-  border: 2px solid #18132b !important;
-  box-shadow: 2px 2px 0px #18132b !important;
-  border-radius: 12px !important;
+  border: 1px solid rgba(210, 255, 0, 0.3) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+  border-radius: 10px !important;
   overflow: hidden !important;
-  background: #ffffff !important;
+  background: #1a1a1a !important;
 }
 
 .maplibregl-ctrl-group button {
-  background-color: #ffffff !important;
-  color: #18132b !important;
-  border-bottom: 1.5px solid #18132b !important;
+  background-color: #1a1a1a !important;
+  color: #f5f5f0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.1);
 }
 
 .maplibregl-ctrl-group button:last-child {
@@ -182,15 +141,19 @@ body {
 }
 
 .maplibregl-ctrl-group button:hover {
-  background-color: #ffcc29 !important;
+  background-color: #d2ff00 !important;
+}
+
+.maplibregl-ctrl-group button:hover .maplibregl-ctrl-icon {
+  filter: none;
 }
 
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
-  background: rgba(255, 248, 235, 0.9) !important;
-  border-top: 1.5px solid #18132b;
-  border-left: 1.5px solid #18132b;
-  color: #18132b !important;
+  background: rgba(17, 17, 18, 0.85) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  color: #a3a39b !important;
 }
 
 /* Hide scrollbars cleanly for horizontal discover carousel */
@@ -200,4 +163,10 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
 }
