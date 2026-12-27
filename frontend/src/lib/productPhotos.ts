@@ -41,6 +41,18 @@ export function resolveProductImage(product: {
   return getProductPhoto(product.name);
 }
 
+export function getCategoryBackdrop(category: string): string {
+  const lower = (category || "").toLowerCase();
+  if (lower.includes("sweet")) return "/products/hot-jalebi.jpg";
+  if (lower.includes("veg")) return "/products/fresh-tomato.jpg";
+  if (lower.includes("baker")) return "/products/milk-bread.jpg";
+  if (lower.includes("chat") || lower.includes("snack")) return "/products/pani-puri.jpg";
+  if (lower.includes("fancy") || lower.includes("general")) return "/products/bangles-pack.jpg";
+  if (lower.includes("dairy")) return "/products/milk.jpg";
+  if (lower.includes("kirana") || lower.includes("grocery")) return "/products/rice.jpg";
+  return "/products/atta.jpg";
+}
+
 export function getCategoryTint(category: string): {
   bg: string;
   text: string;

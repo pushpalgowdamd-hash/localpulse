@@ -31,7 +31,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { StockIndicator } from "@/components/StockIndicator";
 import { useUserLocation } from "@/hooks/useUserLocation";
 import { api, formatDistance, formatINR, formatMinutesAgo } from "@/lib/api";
-import { getCategoryTint, resolveProductImage } from "@/lib/productPhotos";
+import {
+  getCategoryBackdrop,
+  getCategoryTint,
+  resolveProductImage,
+} from "@/lib/productPhotos";
 import type { Product, ShopSummary } from "@/lib/types";
 
 const MapLibreMap3D = dynamic(
@@ -806,65 +810,76 @@ export default function DiscoverPage() {
             {shops.map((shop) => {
               const tint = getCategoryTint(shop.category);
               const isSelected = shop.id === selectedShopId;
+              const backdropPhoto =
+                (shop.matched_products.length > 0
+                  ? resolveProductImage(shop.matched_products[0])
+                  : null) || getCategoryBackdrop(shop.category);
               return (
                 <article
                   key={shop.id}
                   onMouseEnter={() => setSelectedShopId(shop.id)}
-                  className={`nb-card rounded-2xl p-5 flex flex-col justify-between transition-transform hover:-translate-y-1 ${
-                    isSelected ? "ring-2 ring-[#059669] ring-offset-2 ring-offset-[#F8FAFC]" : ""
+                  className={`group nb-card overflow-hidden rounded-2xl flex flex-col justify-between bg-white transition-transform hover:-translate-y-1 ${
+                    isSelected ? "ring-2 ring-[#059669] ring-offset-2 ring-offset-[#F5F5F0]" : ""
                   }`}
                 >
-                  <div>
-                    {shop.photo_url && (
-                      <div className="mb-3 -mx-5 -mt-5 h-36 border-b border-[#E2E2DA] overflow-hidden rounded-t-[14px] bg-[#F5F5F0]">
-                        <img
-                          src={shop.photo_url}
-                          alt={shop.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      </div>
-                    )}
-                    <div className="flex items-start justify-between gap-3">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full border border-[#E2E2DA] shadow-sm text-[11px] font-extrabold uppercase tracking-[0.06em] ${tint.bg} ${tint.text}`}
-                      >
-                        {shop.category}
-                      </span>
+                  {/* Top Header Portion — Faded related photo behind name & address */}
+                  <div className="relative overflow-hidden p-5 border-b border-[#E2E2DA]">
+                    <img
+                      src={shop.photo_url || backdropPhoto}
+                      alt={shop.name}
+                      loading="lazy"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-105 opacity-60 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:opacity-75"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/55 via-white/70 to-white/90"
+                    />
 
-                      <StockIndicator status={shop.primary_status} compact />
-                    </div>
-
-                    <h3 className="font-display text-[20px] font-extrabold text-[#111111] mt-3 flex items-center gap-1.5">
-                      <span className="truncate">{shop.name}</span>
-                      {shop.is_verified && (
-                        <CheckCircle2
-                          className="w-4 h-4 text-[#10B981] shrink-0"
-                          strokeWidth={2.5}
-                        />
-                      )}
-                    </h3>
-
-                    <p className="text-[13px] font-medium text-[#111111]/70 mt-1 line-clamp-1">
-                      {shop.address}
-                    </p>
-
-                    <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] font-bold tabular-nums">
-                      <span className="px-2.5 py-1 rounded-full bg-[#F5F5F0] border border-[#E2E2DA] text-[#111111]">
-                        {formatDistance(shop.distance_km)}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full bg-[#F5F5F0] border border-[#E2E2DA] text-[#111111]">
-                        Score {shop.reliability_score.toFixed(0)}/100
-                      </span>
-                      {shop.offers_count > 0 && (
-                        <span className="px-2.5 py-1 rounded-full bg-[#EC4899] border border-[#E2E2DA] text-white">
-                          {shop.offers_count} promo
+                    <div className="relative z-10">
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full border border-[#E2E2DA] shadow-sm text-[11px] font-extrabold uppercase tracking-[0.06em] ${tint.bg} ${tint.text}`}
+                        >
+                          {shop.category}
                         </span>
-                      )}
-                    </div>
 
-                    {shop.matched_products.length > 0 && (
-                      <div className="mt-4 pt-3 border-t border-[#0F172A]/15 space-y-1.5">
+                        <StockIndicator status={shop.primary_status} compact />
+                      </div>
+
+                      <h3 className="font-display text-[20px] font-extrabold text-[#111111] mt-3 flex items-center gap-1.5">
+                        <span className="truncate">{shop.name}</span>
+                        {shop.is_verified && (
+                          <CheckCircle2
+                            className="w-4 h-4 text-[#10B981] shrink-0"
+                            strokeWidth={2.5}
+                          />
+                        )}
+                      </h3>
+
+                      <p className="text-[13px] font-medium text-[#111111]/80 mt-1 line-clamp-1">
+                        {shop.address}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] font-bold tabular-nums">
+                        <span className="px-2.5 py-1 rounded-full bg-white/90 border border-[#E2E2DA] text-[#111111]">
+                          {formatDistance(shop.distance_km)}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-white/90 border border-[#E2E2DA] text-[#111111]">
+                          Score {shop.reliability_score.toFixed(0)}/100
+                        </span>
+                        {shop.offers_count > 0 && (
+                          <span className="px-2.5 py-1 rounded-full bg-[#EC4899] border border-[#E2E2DA] text-white">
+                            {shop.offers_count} promo
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Body Portion — Clean white surface for items & action */}
+                  <div className="p-5 pt-4 bg-white flex-1 flex flex-col justify-between">
+                    {shop.matched_products.length > 0 ? (
+                      <div className="space-y-1.5">
                         {shop.matched_products.slice(0, 3).map((prod) => (
                           <div
                             key={prod.id}
@@ -879,21 +894,23 @@ export default function DiscoverPage() {
                           </div>
                         ))}
                       </div>
+                    ) : (
+                      <div />
                     )}
-                  </div>
 
-                  <div className="mt-5 pt-3 border-t border-[#0F172A]/15 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-[#111111]/65 tabular-nums">
-                      {shop.open_hours}
-                    </span>
+                    <div className="mt-5 pt-3 border-t border-[#E2E2DA] flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#111111]/65 tabular-nums">
+                        {shop.open_hours}
+                      </span>
 
-                    <Link
-                      href={`/shop/${shop.id}`}
-                      className="nb-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#D2FF00] text-[#111111] text-[12px] font-extrabold hover:bg-[#111112] hover:text-white"
-                    >
-                      <span>See shop</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
-                    </Link>
+                      <Link
+                        href={`/shop/${shop.id}`}
+                        className="nb-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#D2FF00] text-[#111111] text-[12px] font-extrabold hover:bg-[#111112] hover:text-white"
+                      >
+                        <span>See shop</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
+                      </Link>
+                    </div>
                   </div>
                 </article>
               );
