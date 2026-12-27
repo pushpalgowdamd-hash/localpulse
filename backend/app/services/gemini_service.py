@@ -71,6 +71,18 @@ class CatalogSearchSchema(BaseModel):
     )
 
 
+class VoiceTranscriptSchema(BaseModel):
+    transcript: str = Field(
+        description="Exact spoken words transcribed in the speaker's original language or script."
+    )
+    canonical_query: str = Field(
+        description="Short 1-3 word lowercase canonical English product/search term (e.g. 'milk', 'curd', 'hot jalebi')."
+    )
+    detected_language: str = Field(
+        description="Detected spoken language name in English (e.g. 'Telugu', 'Kannada', 'Hindi', 'Tamil', 'Malayalam', 'Bengali', 'English')."
+    )
+
+
 class VendorUpdateSchema(BaseModel):
     product_id: Optional[str] = Field(
         default=None,
@@ -214,6 +226,103 @@ def _invoke_gemini_json(
 # 1. Multilingual Semantic Catalog Search (GET /search & /shops/nearby)
 # ---------------------------------------------------------------------------
 
+VOICE_TRANSCRIBE_SYSTEM_INSTRUCTION = (
+    "You are LocalPulse's automatic multilingual speech-to-search engine for neighborhood shops. "
+    "Listen to the audio carefully. Auto-detect ANY spoken language worldwide "
+    "(English, Kannada, Hindi, Telugu, Tamil, Malayalam, Bengali, Marathi, Gujarati, Spanish, French, Arabic, "
+    "or code-mixed Kanglish/Hinglish/Tanglish). "
+    "Return JSON with: "
+    "`transcript` (what the speaker said), "
+    "`canonical_query` (strictly 1-3 lowercase English product words for searching local shop inventory, e.g. 'milk', 'curd', 'tomato', 'samosa', 'notebook'), "
+    "and `detected_language` (the detected language name). "
+    "Strip trailing punctuation from both transcript and canonical_query."
+)
+
+
+def transcribe_audio_query(audio_bytes: bytes, mime_type: str = "audio/webm") -> dict:
+    """Transcribe spoken audio in ANY language automatically via Gemini multimodal."""
+    if not audio_bytes:
+        raise GeminiUnavailableError("Empty audio recording received.")
+    client = _get_client()
+    timeout_s = max(10.0, float(settings.LLM_TIMEOUT_SECONDS))
+    clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
+
+    from google.genai import types
+
+    primary_model = settings.GEMINI_PARSER_MODEL or "gemini-2.5-flash"
+    model_candidates = list(
+        dict.fromkeys([primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite"])
+    )
+
+    last_exc: Optional[Exception] = None
+    res = None
+    used_model = primary_model
+
+    for idx, candidate_model in enumerate(model_candidates):
+        def _call(m=candidate_model):
+            return client.models.generate_content(
+                model=m,
+                contents=[
+                    types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime),
+                    "Transcribe this voice search query and map it to a 1-3 word English canonical product term.",
+                ],
+                config=types.GenerateContentConfig(
+                    system_instruction=VOICE_TRANSCRIBE_SYSTEM_INSTRUCTION,
+                    response_mime_type="application/json",
+                    response_schema=VoiceTranscriptSchema,
+                ),
+            )
+
+        try:
+            res = _executor.submit(_call).result(timeout=timeout_s)
+            used_model = candidate_model
+            break
+        except FuturesTimeoutError as exc:
+            last_exc = exc
+            logger.warning(
+                "Gemini voice transcription timeout on %s (attempt %d/%d)",
+                candidate_model,
+                idx + 1,
+                len(model_candidates),
+            )
+            time.sleep(0.5)
+        except Exception as exc:
+            last_exc = exc
+            err_text = str(exc)
+            logger.warning(
+                "Gemini voice transcription error on %s (%s): %s",
+                candidate_model,
+                type(exc).__name__,
+                err_text,
+            )
+            if "503" in err_text or "UNAVAILABLE" in err_text or "429" in err_text or "high demand" in err_text.lower():
+                time.sleep(0.6)
+                continue
+            break
+
+    if res is None:
+        logger.error("Gemini voice transcription failed across all fallback models: %s", last_exc)
+        raise GeminiUnavailableError(
+            "Voice service is momentarily busy due to high demand. Please try again in a second."
+        ) from last_exc
+
+    text_out = getattr(res, "text", None) or ""
+    if not text_out:
+        raise GeminiUnavailableError("Gemini returned an empty transcription.")
+
+    try:
+        parsed = VoiceTranscriptSchema.model_validate_json(text_out)
+    except Exception as exc:
+        logger.error("Gemini voice JSON validation failed: %s | raw=%s", exc, text_out[:300])
+        raise GeminiUnavailableError(f"Invalid voice transcription JSON: {exc}") from exc
+
+    return {
+        "transcript": re.sub(r"[.,!?।॥\s]+$", "", parsed.transcript.strip()),
+        "canonical_query": re.sub(r"[.,!?।॥\s]+$", "", parsed.canonical_query.strip().lower()),
+        "detected_language": parsed.detected_language.strip(),
+        "ai_source": used_model,
+    }
+
 SEARCH_SYSTEM_INSTRUCTION = (
     "You are LocalPulse's universal multilingual semantic search engine for neighborhood shops. "
     "Understand ANY language, native script, or Romanized phonetic transliteration worldwide "
@@ -272,11 +381,6 @@ def search_catalog(
     )
     result = _invoke_gemini_json(prompt, SEARCH_SYSTEM_INSTRUCTION, CatalogSearchSchema)
 
-    with _cache_lock:
-        if len(_search_cache) > 512:
-            _search_cache.clear()
-        _search_cache[cache_key] = (now, result)
-
     seen_ids: set[str] = set()
     matches: list[tuple[Product, float]] = []
     for item in result.matches:
@@ -284,8 +388,40 @@ def search_catalog(
         if pid in prod_by_id and pid not in seen_ids:
             seen_ids.add(pid)
             matches.append((prod_by_id[pid], round(float(item.relevance_score), 1)))
+
+    raw_canonical = normalize_simple(result.canonical_query)
+    is_clean_canonical = 0 < len(raw_canonical) <= 45 and len(raw_canonical.split()) <= 4
+
+    # Fallback: if Gemini returned empty matches or verbose reasoning, recover by matching words against catalog names
+    if not matches and (raw_canonical or raw_q):
+        stopwords = {
+            "product", "products", "search", "results", "matching", "neighborhood",
+            "catalog", "inventory", "query", "interpretation", "multilingual",
+            "semantic", "mapping", "exact", "match", "output", "format", "structure",
+            "the", "and", "for", "with", "from", "this", "that",
+        }
+        tokens = [
+            t for t in (raw_canonical.split()[:8] + normalize_simple(raw_q).split())
+            if len(t) >= 3 and t not in stopwords
+        ]
+        for p in prod_list:
+            pname = normalize_simple(p.name)
+            for tok in tokens:
+                if tok in pname and str(p.id) not in seen_ids:
+                    seen_ids.add(str(p.id))
+                    matches.append((p, 85.0))
+                    break
+
     matches.sort(key=lambda pair: pair[1], reverse=True)
-    clean_canonical = normalize_simple(result.canonical_query)[:180] or raw_q[:180]
+    clean_canonical = (raw_canonical if is_clean_canonical else raw_q.strip().lower())[:60]
+
+    # Only cache clean, valid results so bad responses never poison _search_cache
+    if matches and is_clean_canonical:
+        with _cache_lock:
+            if len(_search_cache) > 512:
+                _search_cache.clear()
+            _search_cache[cache_key] = (now, result)
+
     return matches, clean_canonical, settings.GEMINI_PARSER_MODEL
 
 

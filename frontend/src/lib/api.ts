@@ -255,6 +255,34 @@ export const api = {
     return request<ShopDetail>(`/shops/${shopId}`);
   },
 
+  async transcribeVoice(
+    audioBlob: Blob,
+    filename = "voice.webm"
+  ): Promise<{
+    transcript: string;
+    canonical_query: string;
+    detected_language: string;
+    ai_source: string;
+  }> {
+    const form = new FormData();
+    form.append("file", audioBlob, filename);
+    const res = await fetch(`${resolveApiBase()}/search/voice`, {
+      method: "POST",
+      body: form,
+    });
+    if (!res.ok) {
+      let detail = `Voice transcription failed (${res.status})`;
+      try {
+        const body = (await res.json()) as { detail?: string };
+        if (body?.detail) detail = body.detail;
+      } catch {
+        // ignore
+      }
+      throw new Error(detail);
+    }
+    return res.json();
+  },
+
   updateShopWhatsapp(shopId: string, whatsapp_number: string) {
     return request<ShopDetail>(`/shops/${shopId}`, {
       method: "PATCH",

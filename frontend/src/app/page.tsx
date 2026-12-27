@@ -78,99 +78,89 @@ export default function DiscoverPage() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [detectedVoiceLang, setDetectedVoiceLang] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
-  const toggleVoiceSearch = () => {
+  const toggleVoiceSearch = async () => {
     setVoiceError(null);
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
+    setDetectedVoiceLang(null);
+
+    if (isListening && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
       setIsListening(false);
       return;
     }
 
-    const SpeechRecognitionAPI =
-      typeof window !== "undefined"
-        ? (
-            window as unknown as {
-              SpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                maxAlternatives: number;
-                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-                onerror: ((e: { error: string }) => void) | null;
-                onend: (() => void) | null;
-                start: () => void;
-                stop: () => void;
-              };
-              webkitSpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                maxAlternatives: number;
-                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-                onerror: ((e: { error: string }) => void) | null;
-                onend: (() => void) | null;
-                start: () => void;
-                stop: () => void;
-              };
-            }
-          ).SpeechRecognition ||
-          (
-            window as unknown as {
-              webkitSpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                maxAlternatives: number;
-                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-                onerror: ((e: { error: string }) => void) | null;
-                onend: (() => void) | null;
-                start: () => void;
-                stop: () => void;
-              };
-            }
-          ).webkitSpeechRecognition
-        : undefined;
-
-    if (!SpeechRecognitionAPI) {
-      setVoiceError("Voice search is not supported in this browser. Try Chrome or Edge.");
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setVoiceError("Audio recording is not supported in this browser.");
       return;
     }
 
-    const recognition = new SpeechRecognitionAPI();
-    recognition.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-IN";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onresult = (event) => {
-      const raw = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
-      const transcript = raw.replace(/[.,!?।॥\s]+$/g, "").trim();
-      if (transcript) {
-        setSearchInput(transcript);
-        setDebouncedQuery(transcript);
-      }
-      setIsListening(false);
-    };
-
-    recognition.onerror = (event) => {
-      setIsListening(false);
-      if (event.error === "not-allowed") {
-        setVoiceError("Microphone permission denied. Allow mic access to use voice search.");
-      } else if (event.error !== "aborted") {
-        setVoiceError("Could not hear clearly. Please try again.");
-      }
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognitionRef.current = recognition;
     try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredMime = MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/mp4")
+        ? "audio/mp4"
+        : "";
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
+
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const mime = recorder.mimeType || "audio/webm";
+        const ext = mime.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(audioChunksRef.current, { type: mime });
+        audioChunksRef.current = [];
+        if (blob.size < 200) {
+          setVoiceError("Recording was too short. Please try again.");
+          return;
+        }
+        setIsTranscribing(true);
+        try {
+          const result = await api.transcribeVoice(blob, `voice.${ext}`);
+          const queryTerm = (result.canonical_query || result.transcript || "").trim();
+          if (queryTerm) {
+            setSearchInput(queryTerm);
+            setDebouncedQuery(queryTerm);
+            if (result.detected_language) {
+              setDetectedVoiceLang(
+                result.transcript && result.transcript.toLowerCase() !== queryTerm.toLowerCase()
+                  ? `${result.detected_language} ("${result.transcript}")`
+                  : result.detected_language
+              );
+            }
+          }
+        } catch (err) {
+          setVoiceError(
+            (err as Error)?.message || "Could not transcribe audio. Please try again."
+          );
+        } finally {
+          setIsTranscribing(false);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
       setIsListening(true);
-      recognition.start();
     } catch {
       setIsListening(false);
-      setVoiceError("Could not start microphone. Please check browser permissions.");
+      setVoiceError("Microphone permission denied. Allow mic access to use voice search.");
     }
   };
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -368,7 +358,9 @@ export default function DiscoverPage() {
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder={
                       isListening
-                        ? "Listening... speak any item in any language"
+                        ? "Listening... tap mic again when done"
+                        : isTranscribing
+                        ? "Detecting language & transcribing..."
                         : "Search haalu, curd, jalebi, tomato..."
                     }
                     aria-label="Search nearby stock"
@@ -381,6 +373,7 @@ export default function DiscoverPage() {
                         onClick={() => {
                           setSearchInput("");
                           setDebouncedQuery("");
+                          setDetectedVoiceLang(null);
                         }}
                         aria-label="Clear search"
                         className="p-1.5 rounded-full hover:bg-white/10 text-[#F5F5F0]/75"
@@ -390,10 +383,17 @@ export default function DiscoverPage() {
                     )}
                     <button
                       type="button"
+                      disabled={isTranscribing}
                       onClick={toggleVoiceSearch}
                       aria-label={isListening ? "Stop voice search" : "Start voice search"}
-                      title={isListening ? "Stop listening" : "Search by voice"}
-                      className={`p-2 rounded-full border transition-all ${
+                      title={
+                        isTranscribing
+                          ? "Transcribing..."
+                          : isListening
+                          ? "Tap to stop and search"
+                          : "Speak in any language (auto-detect)"
+                      }
+                      className={`p-2 rounded-full border transition-all disabled:opacity-60 ${
                         isListening
                           ? "bg-[#F43F5E] border-[#F43F5E] text-white animate-pulse"
                           : "bg-[#111112] border-white/15 text-[#D2FF00] hover:bg-[#D2FF00] hover:text-[#111111]"
@@ -415,6 +415,12 @@ export default function DiscoverPage() {
                   Check stock
                 </button>
               </form>
+
+              {detectedVoiceLang && !voiceError && (
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#D2FF00]/90">
+                  Detected language: {detectedVoiceLang}
+                </p>
+              )}
 
               {voiceError && (
                 <p className="text-[12px] font-semibold text-[#FB7185] bg-[#1A1A1A] border border-[#F43F5E]/40 rounded-xl px-3 py-1.5 max-w-xl">

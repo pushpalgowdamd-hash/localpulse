@@ -1,11 +1,29 @@
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.routers.shops import get_nearby_shops
 from app.schemas import SearchResponse
+from app.services.gemini_service import GeminiUnavailableError, transcribe_audio_query
 
 router = APIRouter(tags=["search"])
+
+
+@router.post("/search/voice")
+async def voice_search_transcribe(file: UploadFile = File(...)):
+    """Transcribe spoken audio in ANY language automatically via Gemini multimodal."""
+    audio_bytes = await file.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Audio file is empty.")
+    if len(audio_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio file exceeds 10 MB limit.")
+    try:
+        return transcribe_audio_query(
+            audio_bytes=audio_bytes,
+            mime_type=file.content_type or "audio/webm",
+        )
+    except GeminiUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @router.get("/search", response_model=SearchResponse)
