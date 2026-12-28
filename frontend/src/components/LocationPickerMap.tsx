@@ -101,17 +101,17 @@ export function LocationPickerMap({
   };
 
   return (
-    <div className="relative w-full h-[300px] sm:h-[340px] rounded-2xl overflow-hidden border border-[#E2E2DA] shadow-sm">
+    <div className="relative w-full h-[300px] sm:h-[340px] rounded-2xl overflow-hidden border border-[#E2E8F0] shadow-sm">
       <div ref={containerRef} className="w-full h-full" />
       <button
         type="button"
         onClick={handleLocate}
-        className="nb-btn absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D2FF00] text-[#111111] text-[12px] font-extrabold hover:bg-white"
+        className="nb-btn absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[12px] font-extrabold hover:bg-white"
       >
         <Crosshair className="w-3.5 h-3.5" strokeWidth={2.4} />
         Use my GPS
       </button>
-      <div className="absolute bottom-3 left-3 z-10 px-3 py-1 rounded-full bg-white border border-[#E2E2DA] shadow-sm text-[11px] font-extrabold text-[#111111]">
+      <div className="absolute bottom-3 left-3 z-10 px-3 py-1 rounded-full bg-white border border-[#E2E8F0] shadow-sm text-[11px] font-extrabold text-[#0F172A]">
         Click map or drag pin to exact storefront
       </div>
     </div>

@@ -43,7 +43,7 @@ const MapLibreMap3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-full min-h-[420px] rounded-[24px] border border-[#E2E2DA] bg-[#F5F5F0] shadow-sm flex items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#111111]">
+      <div className="w-full h-full min-h-[420px] rounded-[24px] border border-[#E2E8F0] bg-[#F8FAFC] shadow-sm flex items-center justify-center text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]">
         Loading 3D map...
       </div>
     ),
@@ -260,36 +260,31 @@ export default function DiscoverPage() {
       : null;
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] text-[#111111]">
-      {/* HERO SECTION — landonorris.com Dark Gallery & Neon Lime */}
-      <section className="relative overflow-hidden bg-[#111112] border-b border-white/[0.08]">
-        {/* Blurred, faded monochrome local vendor background */}
-        <img
-          src="/images/auth-vendor.png"
-          alt=""
+    <div className="min-h-[calc(100vh-68px)] bg-white text-slate-900">
+      {/* HERO SECTION — Crisp White SaaS + Local Directory */}
+      <section className="relative overflow-hidden bg-gradient-to-b from-emerald-50/60 via-white to-slate-50/80 border-b border-slate-200">
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_22%] scale-105 blur-[2px] opacity-35 grayscale contrast-110"
+          className="pointer-events-none absolute -top-28 right-1/4 w-[480px] h-[480px] rounded-full bg-emerald-100/50 blur-3xl"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#111112]/95 via-[#111112]/75 to-[#111112]/90" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#111112]/70 via-transparent to-[#111112]" />
 
-        <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-8 py-12 lg:py-16">
+        <div className="relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Hero Left */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="lg:col-span-6 space-y-6"
             >
               {/* Dynamic Live Locality Pill */}
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1A1A1A] border border-white/15 text-[11px] font-bold uppercase tracking-[0.09em] text-[#F5F5F0]">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-[12px] font-semibold text-slate-700">
                   <span
                     className={`w-2 h-2 rounded-full ${
                       location.hasRealLocation
-                        ? "bg-[#D2FF00] animate-pulse"
-                        : "bg-[#F43F5E]"
+                        ? "bg-emerald-500 animate-pulse"
+                        : "bg-rose-500"
                     }`}
                   />
                   <span className="truncate max-w-[240px]">
@@ -303,39 +298,30 @@ export default function DiscoverPage() {
                   <button
                     type="button"
                     onClick={location.locateMe}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D2FF00] text-[#111111] text-[11px] font-extrabold uppercase tracking-[0.08em] hover:bg-[#F5F5F0] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 text-white text-[12px] font-semibold hover:bg-emerald-700 shadow-sm transition-colors"
                   >
-                    <Crosshair className="w-3.5 h-3.5" strokeWidth={2.3} />
+                    <Crosshair className="w-3.5 h-3.5" strokeWidth={2.2} />
                     <span>Locate me</span>
                   </button>
                 )}
 
                 {shops.length > 0 && (
-                  <span className="inline-flex items-center px-3 py-1 rounded-full border border-[#D2FF00]/40 bg-[#D2FF00]/10 text-[#D2FF00] text-[11px] font-bold uppercase tracking-[0.08em] tabular-nums">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[12px] font-semibold tabular-nums">
                     {shops.length} {shops.length === 1 ? "shop" : "shops"} live
                   </span>
                 )}
               </div>
 
-              {/* Editorial Serif + Geometric Sans Headline */}
-              <h1 className="text-[48px] sm:text-[62px] lg:text-[74px] leading-[0.98] tracking-[-0.04em] text-[#F5F5F0]">
-                <span className="font-display font-extrabold block">
-                  Your street,
-                </span>
-                <motion.span
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                  className="font-serif italic font-normal text-[#D2FF00] inline-block pr-2"
-                >
-                  in stock.
-                </motion.span>
+              {/* Clean Sans-Serif Headline */}
+              <h1 className="font-display text-[42px] sm:text-[54px] lg:text-[62px] font-extrabold leading-[1.06] tracking-[-0.035em] text-slate-900">
+                Your street,{" "}
+                <span className="text-emerald-600">in stock.</span>
               </h1>
 
               {/* Location-Agnostic Subtitle */}
-              <p className="text-[15px] sm:text-[17px] font-normal text-[#F5F5F0]/75 max-w-lg leading-relaxed">
-                See what nearby shops have on the shelf right now. Search by
-                voice or text in any language and hold items for a 15-minute
+              <p className="text-[16px] sm:text-[17px] font-normal text-slate-600 max-w-lg leading-relaxed">
+                Browse nearby local shops, check live shelf availability in any
+                language by voice or text, and reserve items for a 15-minute
                 pickup on WhatsApp.
               </p>
 
@@ -349,7 +335,7 @@ export default function DiscoverPage() {
               >
                 <div className="relative flex-1">
                   <Search
-                    className="w-4 h-4 text-[#F5F5F0]/60 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={2.2}
                   />
                   <input
@@ -361,10 +347,10 @@ export default function DiscoverPage() {
                         ? "Listening... tap mic again when done"
                         : isTranscribing
                         ? "Detecting language & transcribing..."
-                        : "Search haalu, curd, jalebi, tomato..."
+                        : "Search milk, haalu, curd, jalebi, tomato..."
                     }
                     aria-label="Search nearby stock"
-                    className="w-full h-[52px] py-3 pl-11 pr-20 rounded-full bg-[#1A1A1A] border border-white/15 focus:border-[#D2FF00] focus:outline-none text-[14px] font-medium text-[#F5F5F0] placeholder:text-[#F5F5F0]/40 transition-colors"
+                    className="nb-input w-full h-[50px] py-3 pl-11 pr-20 rounded-xl bg-white text-[14px] font-medium text-slate-900 placeholder:text-slate-400 shadow-sm"
                   />
                   <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
                     {searchInput && (
@@ -376,7 +362,7 @@ export default function DiscoverPage() {
                           setDetectedVoiceLang(null);
                         }}
                         aria-label="Clear search"
-                        className="p-1.5 rounded-full hover:bg-white/10 text-[#F5F5F0]/75"
+                        className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
                       >
                         <X className="w-4 h-4" strokeWidth={2.2} />
                       </button>
@@ -393,16 +379,16 @@ export default function DiscoverPage() {
                           ? "Tap to stop and search"
                           : "Speak in any language (auto-detect)"
                       }
-                      className={`p-2 rounded-full border transition-all disabled:opacity-60 ${
+                      className={`p-2 rounded-lg border transition-all disabled:opacity-60 ${
                         isListening
-                          ? "bg-[#F43F5E] border-[#F43F5E] text-white animate-pulse"
-                          : "bg-[#111112] border-white/15 text-[#D2FF00] hover:bg-[#D2FF00] hover:text-[#111111]"
+                          ? "bg-rose-500 border-rose-500 text-white animate-pulse"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-600 hover:text-white"
                       }`}
                     >
                       {isListening ? (
-                        <MicOff className="w-4 h-4" strokeWidth={2.3} />
+                        <MicOff className="w-4 h-4" strokeWidth={2.2} />
                       ) : (
-                        <Mic className="w-4 h-4" strokeWidth={2.3} />
+                        <Mic className="w-4 h-4" strokeWidth={2.2} />
                       )}
                     </button>
                   </div>
@@ -410,28 +396,28 @@ export default function DiscoverPage() {
 
                 <button
                   type="submit"
-                  className="h-[52px] px-7 rounded-full bg-[#D2FF00] text-[#111111] text-[12px] font-extrabold uppercase tracking-[0.09em] hover:bg-[#F5F5F0] transition-all duration-200 hover:-translate-y-0.5 active:scale-95 whitespace-nowrap"
+                  className="h-[50px] px-6 rounded-xl bg-emerald-600 text-white text-[14px] font-semibold shadow-sm hover:bg-emerald-700 transition-colors whitespace-nowrap"
                 >
                   Check stock
                 </button>
               </form>
 
               {detectedVoiceLang && !voiceError && (
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#D2FF00]/90">
+                <p className="text-[12px] font-semibold text-emerald-700">
                   Detected language: {detectedVoiceLang}
                 </p>
               )}
 
               {voiceError && (
-                <p className="text-[12px] font-semibold text-[#FB7185] bg-[#1A1A1A] border border-[#F43F5E]/40 rounded-xl px-3 py-1.5 max-w-xl">
+                <p className="text-[12px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2 max-w-xl">
                   {voiceError}
                 </p>
               )}
 
               {/* Clickable Local Word Chips */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#F5F5F0]/50 mr-1">
-                  Try:
+                <span className="text-[12px] font-semibold text-slate-500 mr-1">
+                  Popular:
                 </span>
                 {QUICK_TERMS.map((term) => {
                   const isSelected = debouncedQuery.toLowerCase() === term;
@@ -443,10 +429,10 @@ export default function DiscoverPage() {
                         setSearchInput(term);
                         setDebouncedQuery(term);
                       }}
-                      className={`px-3 py-1 rounded-full border text-[11px] font-bold uppercase tracking-[0.06em] transition-all ${
+                      className={`px-3 py-1 rounded-full border text-[12px] font-medium transition-all ${
                         isSelected
-                          ? "bg-[#D2FF00] border-[#D2FF00] text-[#111111]"
-                          : "bg-white/[0.04] border-white/15 text-[#F5F5F0]/80 hover:border-[#D2FF00] hover:text-[#D2FF00]"
+                          ? "bg-emerald-600 border-emerald-600 text-white shadow-sm"
+                          : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                       }`}
                     >
                       {term}
@@ -454,7 +440,7 @@ export default function DiscoverPage() {
                   );
                 })}
                 {radiusNotice && (
-                  <span className="ml-auto text-[11px] font-semibold uppercase tracking-[0.06em] text-[#D2FF00]/80 tabular-nums">
+                  <span className="ml-auto text-[12px] font-medium text-emerald-700 tabular-nums">
                     {radiusNotice}
                   </span>
                 )}
@@ -463,10 +449,10 @@ export default function DiscoverPage() {
 
             {/* Hero Right — Real 3D MapLibre Geo-Map */}
             <motion.div
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-6 h-[420px] sm:h-[480px] lg:h-[510px] rounded-2xl overflow-hidden border border-white/10"
+              transition={{ duration: 0.4, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              className="lg:col-span-6 h-[400px] sm:h-[460px] lg:h-[490px] rounded-2xl overflow-hidden border border-slate-200 shadow-lg bg-white"
             >
               <MapLibreMap3D
                 shops={shops}
@@ -483,24 +469,24 @@ export default function DiscoverPage() {
         </div>
       </section>
 
-      {/* KINETIC MARQUEE TICKER — landonorris.com Speed Strip */}
-      <div className="bg-[#111112] border-b border-white/[0.08] overflow-hidden py-3 select-none">
+      {/* Clean SaaS Trust Ticker */}
+      <div className="bg-slate-50 border-b border-slate-200 overflow-hidden py-3 select-none">
         <div className="flex whitespace-nowrap animate-marquee">
           {[0, 1].map((idx) => (
             <div key={idx} className="flex items-center gap-8 px-4 shrink-0">
               {[
-                "LIVE SHELF STOCK",
-                "ALL-LANGUAGE SEARCH",
-                "VOICE ASSISTED",
-                "15-MIN WHATSAPP HOLD",
-                "REAL GPS DISTANCE",
-                "ZERO MIDDLEMEN",
+                "Live Shelf Stock",
+                "All-Language Search",
+                "Voice Assisted",
+                "15-Min WhatsApp Hold",
+                "Real GPS Distance",
+                "Zero Middlemen",
               ].map((item) => (
                 <span
                   key={`${idx}-${item}`}
-                  className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F5F5F0]/80"
+                  className="inline-flex items-center gap-2.5 text-[12px] font-semibold tracking-[0.02em] text-slate-600"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#D2FF00]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   {item}
                 </span>
               ))}
@@ -516,17 +502,17 @@ export default function DiscoverPage() {
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#5C5C57]">
-              <span className="w-2 h-2 rounded-full bg-[#D2FF00] border border-[#111111]" />
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">
+              <span className="w-2 h-2 rounded-full bg-[#10B981] border border-[#0F172A]" />
               <span>
                 {location.hasRealLocation
                   ? `Live shelves near ${location.localityLabel}`
                   : "Live shelves sorted by distance"}
               </span>
             </p>
-            <h2 className="text-[32px] sm:text-[42px] leading-[1.05] tracking-[-0.03em] text-[#111111] mt-1.5">
+            <h2 className="text-[32px] sm:text-[42px] leading-[1.05] tracking-[-0.03em] text-[#0F172A] mt-1.5">
               <span className="font-display font-extrabold">What&apos;s good </span>
-              <span className="font-serif italic font-normal">near you right now.</span>
+              <span className="font-display font-extrabold">near you right now.</span>
             </h2>
           </div>
 
@@ -535,7 +521,7 @@ export default function DiscoverPage() {
               type="button"
               onClick={() => scrollCarousel(-1)}
               aria-label="Scroll left"
-              className="nb-btn w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#111111] hover:bg-[#D2FF00]"
+              className="nb-btn w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#0F172A] hover:bg-[#10B981]"
             >
               <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
             </button>
@@ -543,7 +529,7 @@ export default function DiscoverPage() {
               type="button"
               onClick={() => scrollCarousel(1)}
               aria-label="Scroll right"
-              className="nb-btn w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#111111] hover:bg-[#D2FF00]"
+              className="nb-btn w-10 h-10 rounded-full bg-white flex items-center justify-center text-[#0F172A] hover:bg-[#10B981]"
             >
               <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
             </button>
@@ -556,14 +542,14 @@ export default function DiscoverPage() {
               <p className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#BE123C]">
                 Could not reach live inventory
               </p>
-              <p className="text-[14px] font-medium text-[#111111] mt-1">
+              <p className="text-[14px] font-medium text-[#0F172A] mt-1">
                 {(error as Error).message}
               </p>
             </div>
             <button
               type="button"
               onClick={() => refetch()}
-              className="nb-btn px-4 py-2 rounded-full bg-[#D2FF00] text-[#111111] text-[13px] font-extrabold shrink-0"
+              className="nb-btn px-4 py-2 rounded-full bg-emerald-600 text-white text-[13px] font-extrabold shrink-0"
             >
               Retry now
             </button>
@@ -573,7 +559,7 @@ export default function DiscoverPage() {
         {isLoading ? (
           <div className="space-y-4">
             {isSlowLoad && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D2FF00] border border-[#E2E2DA] shadow-sm text-[12px] font-extrabold text-[#111111]">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-600 text-white shadow-sm text-[12px] font-extrabold text-[#0F172A]">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#059669] animate-pulse border border-[#0F172A]" />
                 <span>Waking up live server...</span>
               </div>
@@ -584,11 +570,11 @@ export default function DiscoverPage() {
                   key={n}
                   className="nb-card rounded-2xl w-[270px] shrink-0 overflow-hidden animate-pulse"
                 >
-                  <div className="h-44 bg-[#111112]/10" />
+                  <div className="h-44 bg-[#0F172A]/10" />
                   <div className="p-4 space-y-2.5">
-                    <div className="h-4 w-3/4 bg-[#111112]/10 rounded" />
-                    <div className="h-3 w-1/2 bg-[#111112]/10 rounded" />
-                    <div className="h-7 w-1/3 bg-[#111112]/10 rounded-full mt-3" />
+                    <div className="h-4 w-3/4 bg-[#0F172A]/10 rounded" />
+                    <div className="h-3 w-1/2 bg-[#0F172A]/10 rounded" />
+                    <div className="h-7 w-1/3 bg-[#0F172A]/10 rounded-full mt-3" />
                   </div>
                 </div>
               ))}
@@ -636,13 +622,13 @@ export default function DiscoverPage() {
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   whileHover={{ y: -6 }}
-                  className="group relative rounded-[22px] w-[288px] shrink-0 snap-start bg-white border border-[#E2E2DA] hover:border-[#111111] shadow-[0_2px_12px_rgba(17,17,18,0.04)] hover:shadow-[0_18px_36px_rgba(17,17,18,0.12)] overflow-hidden flex flex-col justify-between transition-colors duration-300"
+                  className="group relative rounded-[22px] w-[288px] shrink-0 snap-start bg-white border border-[#E2E8F0] hover:border-[#0F172A] shadow-[0_2px_12px_rgba(17,17,18,0.04)] hover:shadow-[0_18px_36px_rgba(17,17,18,0.12)] overflow-hidden flex flex-col justify-between transition-colors duration-300"
                 >
                   <div>
                     {/* Gallery Photo / Typographic Poster Frame */}
                     <Link
                       href={`/shop/${shop.id}`}
-                      className="block relative h-52 bg-[#111112] overflow-hidden"
+                      className="block relative h-52 bg-[#0F172A] overflow-hidden"
                     >
                       {photo ? (
                         <img
@@ -652,34 +638,34 @@ export default function DiscoverPage() {
                           loading="lazy"
                         />
                       ) : (
-                        <div className="relative w-full h-full bg-[#111112] flex flex-col items-center justify-center overflow-hidden p-4">
-                          <span className="pointer-events-none select-none font-serif italic text-[68px] leading-none text-white/[0.06] tracking-[-0.04em] absolute -bottom-3 -right-2 whitespace-nowrap">
+                        <div className="relative w-full h-full bg-[#0F172A] flex flex-col items-center justify-center overflow-hidden p-4">
+                          <span className="pointer-events-none select-none font-display font-bold text-[68px] leading-none text-white/[0.06] tracking-[-0.04em] absolute -bottom-3 -right-2 whitespace-nowrap">
                             {product.category}
                           </span>
-                          <div className="relative z-10 w-16 h-16 rounded-2xl bg-[#D2FF00] text-[#111111] flex items-center justify-center -rotate-6 transition-transform duration-300 group-hover:rotate-0 group-hover:scale-110 shadow-lg">
+                          <div className="relative z-10 w-16 h-16 rounded-2xl bg-emerald-600 text-white flex items-center justify-center -rotate-6 transition-transform duration-300 group-hover:rotate-0 group-hover:scale-110 shadow-lg">
                             <FallbackIcon className="w-8 h-8" strokeWidth={2} />
                           </div>
-                          <span className="relative z-10 mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F5F5F0]/70">
+                          <span className="relative z-10 mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#F8FAFC]/70">
                             {product.category || "Local Item"}
                           </span>
                         </div>
                       )}
 
                       {/* Subtle dark bottom vignette for pill legibility */}
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#111112]/80 via-[#111112]/25 to-transparent" />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0F172A]/80 via-[#0F172A]/25 to-transparent" />
 
                       {/* Archive Index Tag (landonorris.com style) */}
-                      <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-[#111112]/80 backdrop-blur-md border border-white/15 text-[10px] font-bold tracking-[0.1em] text-[#D2FF00] tabular-nums">
+                      <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-[#0F172A]/80 backdrop-blur-md border border-white/15 text-[10px] font-bold tracking-[0.1em] text-[#10B981] tabular-nums">
                         {indexLabel}
                       </span>
 
                       {/* Offer / Discount Pill */}
                       {product.is_festival_special ? (
-                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#D2FF00] text-[#111111] text-[10px] font-extrabold uppercase tracking-[0.08em]">
+                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-[0.08em]">
                           Festival Offer
                         </span>
                       ) : discountPct !== null ? (
-                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-[#D2FF00] text-[#111111] text-[10px] font-extrabold uppercase tracking-[0.08em] tabular-nums">
+                        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-[0.08em] tabular-nums">
                           {discountPct}% OFF
                         </span>
                       ) : null}
@@ -690,7 +676,7 @@ export default function DiscoverPage() {
                       </div>
 
                       {/* Kinetic Neon Lime Slide-Up Hover Strip */}
-                      <div className="absolute inset-x-0 bottom-0 h-9 bg-[#D2FF00] text-[#111111] px-4 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-[0.1em] translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+                      <div className="absolute inset-x-0 bottom-0 h-9 bg-emerald-600 text-white px-4 flex items-center justify-between text-[11px] font-extrabold uppercase tracking-[0.1em] translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
                         <span>View shelf</span>
                         <ArrowUpRight className="w-4 h-4" strokeWidth={2.5} />
                       </div>
@@ -698,18 +684,18 @@ export default function DiscoverPage() {
 
                     {/* Editorial Card Body */}
                     <div className="p-4 pb-3">
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.09em] text-[#5C5C57]">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.09em] text-[#64748B]">
                         <span className="truncate">{shop.name}</span>
-                        <span className="shrink-0 tabular-nums text-[#111111]">
+                        <span className="shrink-0 tabular-nums text-[#0F172A]">
                           {formatDistance(shop.distance_km)}
                         </span>
                       </div>
 
-                      <h3 className="font-display text-[18px] font-extrabold leading-snug tracking-[-0.02em] text-[#111111] mt-1.5 line-clamp-1">
+                      <h3 className="font-display text-[18px] font-extrabold leading-snug tracking-[-0.02em] text-[#0F172A] mt-1.5 line-clamp-1">
                         {product.name}
                       </h3>
 
-                      <p className="text-[11px] font-medium text-[#5C5C57] mt-1.5 tabular-nums flex items-center gap-1.5">
+                      <p className="text-[11px] font-medium text-[#64748B] mt-1.5 tabular-nums flex items-center gap-1.5">
                         <Clock className="w-3 h-3" strokeWidth={2.2} />
                         <span>Updated {formatMinutesAgo(product.minutes_since_update)}</span>
                       </p>
@@ -717,19 +703,19 @@ export default function DiscoverPage() {
                   </div>
 
                   {/* Price & Reserve Row */}
-                  <div className="px-4 pt-2.5 pb-4 border-t border-[#E2E2DA]/80 flex items-center justify-between gap-2">
+                  <div className="px-4 pt-2.5 pb-4 border-t border-[#E2E8F0]/80 flex items-center justify-between gap-2">
                     <div className="tabular-nums">
                       {product.offer_price !== null ? (
                         <div className="flex items-baseline gap-1.5">
-                          <span className="text-[20px] font-extrabold tracking-[-0.02em] text-[#111111]">
+                          <span className="text-[20px] font-extrabold tracking-[-0.02em] text-[#0F172A]">
                             {formatINR(product.offer_price)}
                           </span>
-                          <span className="text-[12px] line-through text-[#5C5C57] font-medium">
+                          <span className="text-[12px] line-through text-[#64748B] font-medium">
                             {formatINR(product.mrp)}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[20px] font-extrabold tracking-[-0.02em] text-[#111111]">
+                        <span className="text-[20px] font-extrabold tracking-[-0.02em] text-[#0F172A]">
                           {formatINR(product.mrp)}
                         </span>
                       )}
@@ -737,7 +723,7 @@ export default function DiscoverPage() {
 
                     <Link
                       href={`/shop/${shop.id}`}
-                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#111111] text-[#F5F5F0] text-[11px] font-extrabold uppercase tracking-[0.08em] hover:bg-[#D2FF00] hover:text-[#111111] transition-colors duration-200"
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#0F172A] text-[#F8FAFC] text-[11px] font-extrabold uppercase tracking-[0.08em] hover:bg-[#10B981] hover:text-[#0F172A] transition-colors duration-200"
                     >
                       <span>Reserve</span>
                       <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.4} />
@@ -750,10 +736,10 @@ export default function DiscoverPage() {
         ) : (
           !error && (
             <div className="nb-card rounded-2xl p-8 text-center">
-              <p className="font-display text-[18px] font-extrabold text-[#111111]">
+              <p className="font-display text-[18px] font-extrabold text-[#0F172A]">
                 No matching items found right now.
               </p>
-              <p className="text-[14px] text-[#111111]/70 mt-1">
+              <p className="text-[14px] text-[#0F172A]/70 mt-1">
                 Try clearing your search or picking another category below.
               </p>
               {(debouncedQuery || selectedCategory !== "All") && (
@@ -764,7 +750,7 @@ export default function DiscoverPage() {
                     setDebouncedQuery("");
                     setSelectedCategory("All");
                   }}
-                  className="nb-btn mt-4 px-5 py-2 rounded-full bg-[#D2FF00] text-[#111111] text-[13px] font-extrabold"
+                  className="nb-btn mt-4 px-5 py-2 rounded-full bg-emerald-600 text-white text-[13px] font-extrabold"
                 >
                   Reset filters
                 </button>
@@ -774,15 +760,15 @@ export default function DiscoverPage() {
         )}
 
         {/* Category Filter Strip & Nearby Shops Directory */}
-        <div className="mt-12 pt-10 border-t border-[#E2E2DA]/15">
+        <div id="directory" className="mt-12 pt-10 border-t border-slate-200 scroll-mt-20">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div>
-              <h2 className="font-display text-[24px] sm:text-[30px] font-extrabold tracking-[-0.03em] text-[#111111]">
+              <h2 className="font-display text-[24px] sm:text-[30px] font-extrabold tracking-[-0.03em] text-slate-900">
                 {shops.length > 0
                   ? `${shops.length} verified ${shops.length === 1 ? "shop" : "shops"} near you`
                   : "Nearby shops"}
               </h2>
-              <p className="text-[13px] font-medium text-[#111111]/70 mt-0.5 tabular-nums">
+              <p className="text-[13px] font-medium text-slate-500 mt-0.5 tabular-nums">
                 {location.hasRealLocation && location.subLabel
                   ? `Sorted from ${location.localityLabel}, ${location.subLabel}`
                   : location.hasRealLocation
@@ -799,10 +785,10 @@ export default function DiscoverPage() {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`px-3.5 py-1.5 rounded-full border border-[#E2E2DA] text-[12px] font-extrabold transition-colors shadow-sm ${
+                    className={`px-3.5 py-1.5 rounded-full border text-[12px] font-semibold transition-colors ${
                       active
-                        ? "bg-[#059669] text-white"
-                        : "bg-white text-[#111111] hover:bg-[#D2FF00]"
+                        ? "bg-emerald-600 border-emerald-600 text-white shadow-sm"
+                        : "bg-white border-slate-200 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
                     }`}
                   >
                     {cat}
@@ -825,11 +811,11 @@ export default function DiscoverPage() {
                   key={shop.id}
                   onMouseEnter={() => setSelectedShopId(shop.id)}
                   className={`group nb-card overflow-hidden rounded-2xl flex flex-col justify-between bg-white transition-transform hover:-translate-y-1 ${
-                    isSelected ? "ring-2 ring-[#059669] ring-offset-2 ring-offset-[#F5F5F0]" : ""
+                    isSelected ? "ring-2 ring-[#059669] ring-offset-2 ring-offset-[#F8FAFC]" : ""
                   }`}
                 >
                   {/* Top Header Portion — Faded related photo behind name & address */}
-                  <div className="relative overflow-hidden p-5 border-b border-[#E2E2DA]">
+                  <div className="relative overflow-hidden p-5 border-b border-[#E2E8F0]">
                     <img
                       src={shop.photo_url || backdropPhoto}
                       alt={shop.name}
@@ -844,7 +830,7 @@ export default function DiscoverPage() {
                     <div className="relative z-10">
                       <div className="flex items-start justify-between gap-3">
                         <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full border border-[#E2E2DA] shadow-sm text-[11px] font-extrabold uppercase tracking-[0.06em] ${tint.bg} ${tint.text}`}
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full border border-[#E2E8F0] shadow-sm text-[11px] font-extrabold uppercase tracking-[0.06em] ${tint.bg} ${tint.text}`}
                         >
                           {shop.category}
                         </span>
@@ -852,7 +838,7 @@ export default function DiscoverPage() {
                         <StockIndicator status={shop.primary_status} compact />
                       </div>
 
-                      <h3 className="font-display text-[20px] font-extrabold text-[#111111] mt-3 flex items-center gap-1.5">
+                      <h3 className="font-display text-[20px] font-extrabold text-[#0F172A] mt-3 flex items-center gap-1.5">
                         <span className="truncate">{shop.name}</span>
                         {shop.is_verified && (
                           <CheckCircle2
@@ -862,19 +848,19 @@ export default function DiscoverPage() {
                         )}
                       </h3>
 
-                      <p className="text-[13px] font-medium text-[#111111]/80 mt-1 line-clamp-1">
+                      <p className="text-[13px] font-medium text-[#0F172A]/80 mt-1 line-clamp-1">
                         {shop.address}
                       </p>
 
                       <div className="flex flex-wrap items-center gap-2 mt-3 text-[11px] font-bold tabular-nums">
-                        <span className="px-2.5 py-1 rounded-full bg-white/90 border border-[#E2E2DA] text-[#111111]">
+                        <span className="px-2.5 py-1 rounded-full bg-white/90 border border-[#E2E8F0] text-[#0F172A]">
                           {formatDistance(shop.distance_km)}
                         </span>
-                        <span className="px-2.5 py-1 rounded-full bg-white/90 border border-[#E2E2DA] text-[#111111]">
+                        <span className="px-2.5 py-1 rounded-full bg-white/90 border border-[#E2E8F0] text-[#0F172A]">
                           Score {shop.reliability_score.toFixed(0)}/100
                         </span>
                         {shop.offers_count > 0 && (
-                          <span className="px-2.5 py-1 rounded-full bg-[#EC4899] border border-[#E2E2DA] text-white">
+                          <span className="px-2.5 py-1 rounded-full bg-[#EC4899] border border-[#E2E8F0] text-white">
                             {shop.offers_count} promo
                           </span>
                         )}
@@ -891,10 +877,10 @@ export default function DiscoverPage() {
                             key={prod.id}
                             className="flex items-center justify-between gap-2 text-[13px]"
                           >
-                            <span className="font-semibold text-[#111111] truncate">
+                            <span className="font-semibold text-[#0F172A] truncate">
                               {prod.name}
                             </span>
-                            <span className="font-extrabold text-[#111111] tabular-nums shrink-0">
+                            <span className="font-extrabold text-[#0F172A] tabular-nums shrink-0">
                               {formatINR(prod.offer_price ?? prod.mrp)}
                             </span>
                           </div>
@@ -904,14 +890,14 @@ export default function DiscoverPage() {
                       <div />
                     )}
 
-                    <div className="mt-5 pt-3 border-t border-[#E2E2DA] flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#111111]/65 tabular-nums">
+                    <div className="mt-5 pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-[#0F172A]/65 tabular-nums">
                         {shop.open_hours}
                       </span>
 
                       <Link
                         href={`/shop/${shop.id}`}
-                        className="nb-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#D2FF00] text-[#111111] text-[12px] font-extrabold hover:bg-[#111112] hover:text-white"
+                        className="nb-btn inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-[12px] font-extrabold hover:bg-[#0F172A] hover:text-white"
                       >
                         <span>See shop</span>
                         <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -928,7 +914,7 @@ export default function DiscoverPage() {
       {/* HOW IT WORKS — Pure White */}
       <section
         id="how-it-works"
-        className="bg-white border-t border-[#E2E2DA]"
+        className="bg-white border-t border-[#E2E8F0]"
       >
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-14 sm:py-16">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
@@ -936,14 +922,14 @@ export default function DiscoverPage() {
               <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#E11D48]">
                 How it works
               </p>
-              <h2 className="font-display text-[30px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-[#111111] mt-1">
+              <h2 className="font-display text-[30px] sm:text-[40px] font-extrabold tracking-[-0.03em] text-[#0F172A] mt-1">
                 No carts. No delivery fees. Just real stock.
               </h2>
             </div>
 
             <Link
               href="/vendor/register"
-              className="nb-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#D2FF00] text-[#111111] text-[13px] font-extrabold hover:bg-[#059669] hover:text-white self-start md:self-auto"
+              className="nb-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-emerald-600 text-white text-[13px] font-extrabold hover:bg-[#059669] hover:text-white self-start md:self-auto"
             >
               <Store className="w-4 h-4" strokeWidth={2.4} />
               <span>List your shop</span>
@@ -952,49 +938,49 @@ export default function DiscoverPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="nb-card rounded-2xl p-6 bg-[#F5F5F0]">
-              <div className="w-11 h-11 rounded-2xl bg-[#D2FF00] border border-[#E2E2DA] shadow-sm flex items-center justify-center">
-                <Search className="w-5 h-5 text-[#111111]" strokeWidth={2.4} />
+            <div className="nb-card rounded-2xl p-6 bg-[#F8FAFC]">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white shadow-sm flex items-center justify-center">
+                <Search className="w-5 h-5 text-[#0F172A]" strokeWidth={2.4} />
               </div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#111111]/60 mt-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]/60 mt-4">
                 Step 01
               </p>
-              <h3 className="font-display text-[20px] font-extrabold text-[#111111] mt-1">
+              <h3 className="font-display text-[20px] font-extrabold text-[#0F172A] mt-1">
                 Search in your own words
               </h3>
-              <p className="text-[14px] font-medium text-[#111111]/75 mt-2 leading-relaxed">
+              <p className="text-[14px] font-medium text-[#0F172A]/75 mt-2 leading-relaxed">
                 Type in any language, script, or phonetic spelling. PostGIS
                 ranks every matching shelf by real distance.
               </p>
             </div>
 
-            <div className="nb-card rounded-2xl p-6 bg-[#F5F5F0]">
-              <div className="w-11 h-11 rounded-2xl bg-[#10B981] border border-[#E2E2DA] shadow-sm flex items-center justify-center">
-                <MapPin className="w-5 h-5 text-[#111111]" strokeWidth={2.4} />
+            <div className="nb-card rounded-2xl p-6 bg-[#F8FAFC]">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white shadow-sm flex items-center justify-center">
+                <MapPin className="w-5 h-5 text-[#0F172A]" strokeWidth={2.4} />
               </div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#111111]/60 mt-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]/60 mt-4">
                 Step 02
               </p>
-              <h3 className="font-display text-[20px] font-extrabold text-[#111111] mt-1">
+              <h3 className="font-display text-[20px] font-extrabold text-[#0F172A] mt-1">
                 Verify live freshness
               </h3>
-              <p className="text-[14px] font-medium text-[#111111]/75 mt-2 leading-relaxed">
+              <p className="text-[14px] font-medium text-[#0F172A]/75 mt-2 leading-relaxed">
                 Every item shows its exact update timestamp and expires to
                 Unconfirmed automatically if a vendor stops confirming stock.
               </p>
             </div>
 
-            <div className="nb-card rounded-2xl p-6 bg-[#F5F5F0]">
-              <div className="w-11 h-11 rounded-2xl bg-[#059669] border border-[#E2E2DA] shadow-sm flex items-center justify-center">
+            <div className="nb-card rounded-2xl p-6 bg-[#F8FAFC]">
+              <div className="w-11 h-11 rounded-2xl bg-[#059669] border border-[#E2E8F0] shadow-sm flex items-center justify-center">
                 <MessageCircle className="w-5 h-5 text-white" strokeWidth={2.4} />
               </div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#111111]/60 mt-4">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]/60 mt-4">
                 Step 03
               </p>
-              <h3 className="font-display text-[20px] font-extrabold text-[#111111] mt-1">
+              <h3 className="font-display text-[20px] font-extrabold text-[#0F172A] mt-1">
                 Hold for 15 min on WhatsApp
               </h3>
-              <p className="text-[14px] font-medium text-[#111111]/75 mt-2 leading-relaxed">
+              <p className="text-[14px] font-medium text-[#0F172A]/75 mt-2 leading-relaxed">
                 Generate a quick pickup code, send the pre-filled WhatsApp ping
                 to the shopkeeper, walk over, and pay at the counter.
               </p>
@@ -1003,25 +989,29 @@ export default function DiscoverPage() {
         </div>
       </section>
 
-      {/* Footer — landonorris.com Dark Charcoal & Lime */}
-      <footer className="bg-[#111112] text-[#F5F5F0] border-t border-white/[0.08]">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 font-display text-[20px] font-extrabold uppercase tracking-[-0.03em]">
-            <span>localpulse</span>
-            <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#D2FF00]" />
-            <span className="text-[11px] font-medium normal-case tracking-normal text-[#F5F5F0]/55 ml-2">
-              Real-time local inventory &amp; pickup
+      {/* Footer — Crisp SaaS White/Slate Footer */}
+      <footer className="bg-slate-50 text-slate-900 border-t border-slate-200">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 font-display text-[18px] font-extrabold tracking-[-0.03em]">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-white text-[12px]">
+              L
+            </span>
+            <span>
+              Local<span className="text-emerald-600">Pulse</span>
+            </span>
+            <span className="text-[12px] font-medium text-slate-500 ml-2">
+              Live local directory &amp; inventory
             </span>
           </div>
 
-          <div className="flex items-center gap-6 text-[11px] font-bold uppercase tracking-[0.1em] text-[#F5F5F0]/75">
-            <Link href="/#discover" className="hover:text-[#D2FF00] transition-colors">
-              Discover
+          <div className="flex items-center gap-6 text-[13px] font-semibold text-slate-600">
+            <Link href="/#directory" className="hover:text-emerald-600 transition-colors">
+              Directory
             </Link>
-            <Link href="/vendor/register" className="hover:text-[#D2FF00] transition-colors">
-              For shopkeepers
+            <Link href="/vendor/register" className="hover:text-emerald-600 transition-colors">
+              For Vendors
             </Link>
-            <Link href="/auth" className="hover:text-[#D2FF00] transition-colors">
+            <Link href="/auth" className="hover:text-emerald-600 transition-colors">
               Sign in
             </Link>
           </div>

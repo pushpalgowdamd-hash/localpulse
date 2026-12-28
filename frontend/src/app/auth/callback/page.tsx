@@ -90,17 +90,17 @@ function CallbackContent() {
   }, [exchangeSupabaseSession, router, searchParams]);
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] flex items-center justify-center px-4">
+    <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] flex items-center justify-center px-4">
       <div className="lp-panel rounded-2xl max-w-md w-full p-8 text-center">
         {!errorMsg ? (
           <>
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#059669]">
               Verifying Session
             </p>
-            <h1 className="font-display text-[22px] font-extrabold text-[#111111] mt-2">
+            <h1 className="font-display text-[22px] font-extrabold text-[#0F172A] mt-2">
               Completing your sign in...
             </h1>
-            <p className="text-[13px] font-medium text-[#111111]/65 mt-1">
+            <p className="text-[13px] font-medium text-[#0F172A]/65 mt-1">
               Syncing your account securely with LocalPulse.
             </p>
           </>
@@ -109,7 +109,7 @@ function CallbackContent() {
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#B91C1C]">
               Sign In Error
             </p>
-            <p className="text-[14px] font-semibold text-[#111111] mt-2">
+            <p className="text-[14px] font-semibold text-[#0F172A] mt-2">
               {errorMsg}
             </p>
             <Link
@@ -129,7 +129,7 @@ export default function AuthCallbackPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] flex items-center justify-center text-[12px] font-bold uppercase text-[#111111]">
+        <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] flex items-center justify-center text-[12px] font-bold uppercase text-[#0F172A]">
           Completing sign in...
         </div>
       }

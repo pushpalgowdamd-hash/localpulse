@@ -9,24 +9,18 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        serif: ["var(--font-serif)", "Georgia", "serif"],
         display: ["var(--font-display)", "Plus Jakarta Sans", "Inter", "sans-serif"],
         sans: ["var(--font-body)", "Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
       },
       colors: {
-        lnlime: "#D2FF00",
-        canvas: "#F5F5F0",
-        obsidian: "#111112",
-        charcoal: "#1A1A1A",
-        ink: "#111111",
-        emerald: {
+        brand: {
           DEFAULT: "#10B981",
-          50: "#ECFDF5",
-          100: "#D1FAE5",
-          500: "#10B981",
-          600: "#059669",
-          700: "#047857",
+          dark: "#059669",
+          darker: "#047857",
+          soft: "#ECFDF5",
         },
+        ink: "#0F172A",
+        surface: "#F8FAFC",
       },
       keyframes: {
         marquee: {
@@ -35,7 +29,7 @@ const config: Config = {
         },
       },
       animation: {
-        marquee: "marquee 24s linear infinite",
+        marquee: "marquee 28s linear infinite",
       },
     },
   },

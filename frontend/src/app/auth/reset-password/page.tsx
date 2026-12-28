@@ -49,28 +49,28 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] flex items-center justify-center px-4 py-12">
+    <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] flex items-center justify-center px-4 py-12">
       <div className="lp-panel rounded-2xl w-full max-w-md p-8">
-        <h1 className="font-display text-[24px] font-extrabold text-[#111111]">
+        <h1 className="font-display text-[24px] font-extrabold text-[#0F172A]">
           Set a new password
         </h1>
-        <p className="text-[13px] text-[#111111]/65 mt-1">
+        <p className="text-[13px] text-[#0F172A]/65 mt-1">
           Choose a strong password for your LocalPulse account.
         </p>
 
         {done ? (
-          <div className="mt-5 rounded-lg border border-[#E2E2DA] bg-[#D1FAE5] p-4 text-[13px] font-semibold text-[#065F46]">
+          <div className="mt-5 rounded-lg border border-[#E2E8F0] bg-[#D1FAE5] p-4 text-[13px] font-semibold text-[#065F46]">
             Password updated successfully. Redirecting to sign in...
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+              <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                 New Password
               </label>
               <div className="relative mt-1.5">
                 <Lock
-                  className="w-4 h-4 text-[#111111]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#0F172A]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={2}
                 />
                 <input
@@ -85,7 +85,7 @@ export default function ResetPasswordPage() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+              <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                 Confirm New Password
               </label>
               <input
@@ -99,7 +99,7 @@ export default function ResetPasswordPage() {
             </div>
 
             {errorMsg && (
-              <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border border-[#E2E2DA] bg-[#FEE2E2] p-3">
+              <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border border-[#E2E8F0] bg-[#FEE2E2] p-3">
                 {errorMsg}
               </p>
             )}
@@ -107,7 +107,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={isSaving}
-              className="lp-btn w-full h-11 rounded-lg bg-[#059669] text-white text-[14px] font-bold hover:bg-[#111112] disabled:opacity-50"
+              className="lp-btn w-full h-11 rounded-lg bg-[#059669] text-white text-[14px] font-bold hover:bg-[#0F172A] disabled:opacity-50"
             >
               {isSaving ? "Saving..." : "Update Password"}
             </button>
@@ -115,7 +115,7 @@ export default function ResetPasswordPage() {
             <div className="text-center">
               <Link
                 href="/auth"
-                className="text-[12px] font-semibold text-[#111111]/65 hover:text-[#111111] underline underline-offset-4"
+                className="text-[12px] font-semibold text-[#0F172A]/65 hover:text-[#0F172A] underline underline-offset-4"
               >
                 Back to Sign In
               </Link>

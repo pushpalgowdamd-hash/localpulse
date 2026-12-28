@@ -87,7 +87,7 @@ function AdminPhoneEditor({
           type="button"
           disabled={isSaving}
           onClick={handleSave}
-          className="lp-btn h-8 px-2.5 rounded bg-[#059669] text-white text-[11px] font-bold hover:bg-[#10B981] hover:text-[#111111] disabled:opacity-40"
+          className="lp-btn h-8 px-2.5 rounded bg-[#059669] text-white text-[11px] font-bold hover:bg-[#10B981] hover:text-[#0F172A] disabled:opacity-40"
         >
           Save
         </button>
@@ -128,7 +128,7 @@ function SurveyPhotoCard({
 
   return (
     <div className="lp-panel rounded-xl overflow-hidden flex flex-col">
-      <div className="aspect-[16/10] bg-[#F5F5F0] border-b border-[#E2E2DA] relative flex items-center justify-center overflow-hidden">
+      <div className="aspect-[16/10] bg-[#F8FAFC] border-b border-[#E2E8F0] relative flex items-center justify-center overflow-hidden">
         {!imgFailed ? (
           <img
             src={src}
@@ -138,11 +138,11 @@ function SurveyPhotoCard({
           />
         ) : (
           <div className="p-4 text-center space-y-1">
-            <Camera className="w-6 h-6 text-[#111111]/40 mx-auto" strokeWidth={1.8} />
-            <p className="text-[11px] font-bold text-[#111111]/60">
+            <Camera className="w-6 h-6 text-[#0F172A]/40 mx-auto" strokeWidth={1.8} />
+            <p className="text-[11px] font-bold text-[#0F172A]/60">
               Drop file at
             </p>
-            <code className="text-[10px] font-mono bg-white border border-[#0F172A]/25 px-1.5 py-0.5 rounded text-[#111111]/75">
+            <code className="text-[10px] font-mono bg-white border border-[#0F172A]/25 px-1.5 py-0.5 rounded text-[#0F172A]/75">
               /public/images/survey/{shopSlug(shopName)}.jpeg
             </code>
           </div>
@@ -150,8 +150,8 @@ function SurveyPhotoCard({
         <span
           className={`absolute top-2.5 right-2.5 px-2 py-0.5 rounded border border-[#0F172A] text-[10px] font-bold uppercase ${
             isVerified
-              ? "bg-[#10B981] text-[#111111]"
-              : "bg-[#D2FF00] text-[#111111]"
+              ? "bg-emerald-600 text-white"
+              : "bg-emerald-600 text-white"
           }`}
         >
           {isVerified ? "Verified" : "Pending"}
@@ -159,8 +159,8 @@ function SurveyPhotoCard({
       </div>
 
       <div className="p-4 space-y-1.5">
-        <p className="text-[14px] font-bold text-[#111111] truncate">{shopName}</p>
-        <p className="text-[12px] font-medium text-[#111111]/65">
+        <p className="text-[14px] font-bold text-[#0F172A] truncate">{shopName}</p>
+        <p className="text-[12px] font-medium text-[#0F172A]/65">
           {category} · Owner: {ownerName}
         </p>
         <a
@@ -263,7 +263,7 @@ function AdminPortalContent() {
   ];
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] text-[#111111]">
+    <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] text-[#0F172A]">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Clean Sidebar Navigation */}
@@ -272,7 +272,7 @@ function AdminPortalContent() {
               <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#059669]">
                 Admin Console
               </p>
-              <p className="text-[15px] font-extrabold text-[#111111]">
+              <p className="text-[15px] font-extrabold text-[#0F172A]">
                 Trust &amp; Moderation
               </p>
             </div>
@@ -289,7 +289,7 @@ function AdminPortalContent() {
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13px] font-bold transition-colors ${
                       active
                         ? "bg-[#059669] text-white"
-                        : "text-[#111111]/80 hover:bg-[#D2FF00]/50 hover:text-[#111111]"
+                        : "text-[#0F172A]/80 hover:bg-[#10B981]/50 hover:text-[#0F172A]"
                     }`}
                   >
                     <span className="flex items-center gap-2.5 truncate">
@@ -300,8 +300,8 @@ function AdminPortalContent() {
                       <span
                         className={`text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums ${
                           active
-                            ? "bg-[#D2FF00] text-[#111111]"
-                            : "bg-[#F5F5F0] border border-[#0F172A]/30 text-[#111111]"
+                            ? "bg-emerald-600 text-white"
+                            : "bg-[#F8FAFC] border border-[#0F172A]/30 text-[#0F172A]"
                         }`}
                       >
                         {item.badge}
@@ -314,7 +314,7 @@ function AdminPortalContent() {
 
             {/* Compact Live DB Health Card */}
             <div className="mt-4 pt-3 border-t border-[#0F172A]/15 px-2.5 pb-1">
-              <div className="flex items-center gap-2 text-[11px] font-bold text-[#111111]">
+              <div className="flex items-center gap-2 text-[11px] font-bold text-[#0F172A]">
                 <Database
                   className={`w-3.5 h-3.5 shrink-0 ${
                     dbHealthError ? "text-[#E11D48]" : "text-[#10B981]"
@@ -330,7 +330,7 @@ function AdminPortalContent() {
                 </span>
               </div>
               {dbHealth && (
-                <p className="text-[11px] text-[#111111]/60 tabular-nums mt-1">
+                <p className="text-[11px] text-[#0F172A]/60 tabular-nums mt-1">
                   {dbHealth.table_counts.shops} shops · {dbHealth.table_counts.products} items ·{" "}
                   {dbHealth.table_counts.search_logs} searches
                 </p>
@@ -351,10 +351,10 @@ function AdminPortalContent() {
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div className="lp-panel rounded-xl p-5">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/60">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/60">
                       Total Shops
                     </p>
-                    <p className="font-display text-[30px] font-extrabold text-[#111111] tabular-nums mt-1">
+                    <p className="font-display text-[30px] font-extrabold text-[#0F172A] tabular-nums mt-1">
                       {data?.stats.total_shops ?? "—"}
                     </p>
                   </div>
@@ -362,7 +362,7 @@ function AdminPortalContent() {
                     <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#047857]">
                       Verified
                     </p>
-                    <p className="font-display text-[30px] font-extrabold text-[#111111] tabular-nums mt-1">
+                    <p className="font-display text-[30px] font-extrabold text-[#0F172A] tabular-nums mt-1">
                       {data?.stats.verified_shops ?? "—"}
                     </p>
                   </div>
@@ -370,7 +370,7 @@ function AdminPortalContent() {
                     <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#92400E]">
                       Pending Reports
                     </p>
-                    <p className="font-display text-[30px] font-extrabold text-[#111111] tabular-nums mt-1">
+                    <p className="font-display text-[30px] font-extrabold text-[#0F172A] tabular-nums mt-1">
                       {data?.stats.pending_reports ?? "—"}
                     </p>
                   </div>
@@ -378,7 +378,7 @@ function AdminPortalContent() {
                     <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#059669]">
                       Indexed SKUs
                     </p>
-                    <p className="font-display text-[30px] font-extrabold text-[#111111] tabular-nums mt-1">
+                    <p className="font-display text-[30px] font-extrabold text-[#0F172A] tabular-nums mt-1">
                       {data?.stats.total_products ?? "—"}
                     </p>
                   </div>
@@ -386,8 +386,8 @@ function AdminPortalContent() {
 
                 {/* Quick Pending Preview */}
                 <section className="lp-panel rounded-xl overflow-hidden">
-                  <div className="px-5 py-3.5 bg-[#F5F5F0] border-b border-[#E2E2DA] flex items-center justify-between">
-                    <h2 className="font-display text-[17px] font-extrabold text-[#111111]">
+                  <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                    <h2 className="font-display text-[17px] font-extrabold text-[#0F172A]">
                       Pending Shop Approvals ({pendingShops.length})
                     </h2>
                     <button
@@ -399,7 +399,7 @@ function AdminPortalContent() {
                     </button>
                   </div>
                   {pendingShops.length === 0 ? (
-                    <div className="p-5 text-[13px] font-medium text-[#111111]/65">
+                    <div className="p-5 text-[13px] font-medium text-[#0F172A]/65">
                       No shops awaiting approval right now.
                     </div>
                   ) : (
@@ -410,8 +410,8 @@ function AdminPortalContent() {
                           className="px-5 py-4 flex items-center justify-between gap-4"
                         >
                           <div className="min-w-0">
-                            <p className="font-bold text-[#111111] truncate">{shop.name}</p>
-                            <p className="text-[12px] text-[#111111]/65 truncate">
+                            <p className="font-bold text-[#0F172A] truncate">{shop.name}</p>
+                            <p className="text-[12px] text-[#0F172A]/65 truncate">
                               {shop.category} · {shop.owner_name} · {shop.address}
                             </p>
                           </div>
@@ -420,7 +420,7 @@ function AdminPortalContent() {
                             onClick={() =>
                               verifyMutation.mutate({ shopId: shop.id, isVerified: true })
                             }
-                            className="lp-btn px-3.5 py-1.5 rounded-lg bg-[#10B981] text-[#111111] text-[12px] font-bold shrink-0"
+                            className="lp-btn px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[12px] font-bold shrink-0"
                           >
                             Approve
                           </button>
@@ -432,8 +432,8 @@ function AdminPortalContent() {
 
                 {/* Recent Reports Preview */}
                 <section className="lp-panel rounded-xl overflow-hidden">
-                  <div className="px-5 py-3.5 bg-[#F5F5F0] border-b border-[#E2E2DA] flex items-center justify-between">
-                    <h2 className="font-display text-[17px] font-extrabold text-[#111111]">
+                  <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+                    <h2 className="font-display text-[17px] font-extrabold text-[#0F172A]">
                       Recent Customer Stock Reports
                     </h2>
                     <button
@@ -445,9 +445,9 @@ function AdminPortalContent() {
                     </button>
                   </div>
                   {isLoading ? (
-                    <div className="p-5 text-[13px] text-[#111111]/60">Loading...</div>
+                    <div className="p-5 text-[13px] text-[#0F172A]/60">Loading...</div>
                   ) : reports.length === 0 ? (
-                    <div className="p-5 text-[13px] text-[#111111]/60">
+                    <div className="p-5 text-[13px] text-[#0F172A]/60">
                       No stock reports submitted yet.
                     </div>
                   ) : (
@@ -458,13 +458,13 @@ function AdminPortalContent() {
                           className="px-5 py-3.5 flex items-center justify-between gap-3 text-[13px]"
                         >
                           <div className="min-w-0">
-                            <p className="font-bold text-[#111111] truncate">
+                            <p className="font-bold text-[#0F172A] truncate">
                               {r.product_name}{" "}
-                              <span className="font-medium text-[#111111]/60">
+                              <span className="font-medium text-[#0F172A]/60">
                                 at {r.shop_name}
                               </span>
                             </p>
-                            <p className="text-[11px] text-[#111111]/55 tabular-nums">
+                            <p className="text-[11px] text-[#0F172A]/55 tabular-nums">
                               GPS distance: {r.distance_meters.toFixed(0)} m · {r.status}
                             </p>
                           </div>
@@ -480,18 +480,18 @@ function AdminPortalContent() {
             {/* Pending Approvals */}
             {activeTab === "pending" && (
               <section className="lp-panel rounded-xl overflow-hidden">
-                <div className="px-5 py-4 bg-[#F5F5F0] border-b border-[#E2E2DA]">
-                  <h2 className="font-display text-[20px] font-extrabold text-[#111111]">
+                <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                  <h2 className="font-display text-[20px] font-extrabold text-[#0F172A]">
                     Pending Vendor Approvals
                   </h2>
-                  <p className="text-[13px] text-[#111111]/65 mt-0.5">
+                  <p className="text-[13px] text-[#0F172A]/65 mt-0.5">
                     Inspect storefront coordinates and grant or reject verification badges.
                   </p>
                 </div>
 
                 {pendingShops.length === 0 ? (
-                  <div className="p-8 text-center text-[13px] font-medium text-[#111111]/65">
-                    <Store className="w-7 h-7 text-[#111111]/35 mx-auto mb-2" strokeWidth={1.8} />
+                  <div className="p-8 text-center text-[13px] font-medium text-[#0F172A]/65">
+                    <Store className="w-7 h-7 text-[#0F172A]/35 mx-auto mb-2" strokeWidth={1.8} />
                     All registered shops have been reviewed.
                   </div>
                 ) : (
@@ -502,10 +502,10 @@ function AdminPortalContent() {
                         className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="space-y-1">
-                          <p className="font-display text-[17px] font-extrabold text-[#111111]">
+                          <p className="font-display text-[17px] font-extrabold text-[#0F172A]">
                             {shop.name}
                           </p>
-                          <p className="text-[13px] text-[#111111]/70">
+                          <p className="text-[13px] text-[#0F172A]/70">
                             {shop.category} · Owner: {shop.owner_name} · {shop.address}
                           </p>
                           <a
@@ -525,7 +525,7 @@ function AdminPortalContent() {
                             onClick={() =>
                               verifyMutation.mutate({ shopId: shop.id, isVerified: true })
                             }
-                            className="lp-btn px-4 py-2 rounded-lg bg-[#10B981] text-[#111111] text-[12px] font-bold"
+                            className="lp-btn px-4 py-2 rounded-lg bg-emerald-600 text-white text-[12px] font-bold"
                           >
                             Approve
                           </button>
@@ -534,7 +534,7 @@ function AdminPortalContent() {
                             onClick={() =>
                               verifyMutation.mutate({ shopId: shop.id, isVerified: false })
                             }
-                            className="lp-btn px-4 py-2 rounded-lg bg-white text-[#111111] text-[12px] font-bold hover:bg-[#E11D48] hover:text-white"
+                            className="lp-btn px-4 py-2 rounded-lg bg-white text-[#0F172A] text-[12px] font-bold hover:bg-[#E11D48] hover:text-white"
                           >
                             Reject
                           </button>
@@ -549,15 +549,15 @@ function AdminPortalContent() {
             {/* Verified Shops */}
             {activeTab === "verified" && (
               <section className="lp-panel rounded-xl overflow-hidden">
-                <div className="px-5 py-4 bg-[#F5F5F0] border-b border-[#E2E2DA]">
-                  <h2 className="font-display text-[20px] font-extrabold text-[#111111]">
+                <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                  <h2 className="font-display text-[20px] font-extrabold text-[#0F172A]">
                     Verified Shops Directory ({verifiedShops.length})
                   </h2>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-[13px]">
                     <thead>
-                      <tr className="border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#111111]/60">
+                      <tr className="border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#0F172A]/60">
                         <th className="py-3 px-5">Shop &amp; Owner</th>
                         <th className="py-3 px-4">Category</th>
                         <th className="py-3 px-4">
@@ -572,17 +572,17 @@ function AdminPortalContent() {
                     </thead>
                     <tbody className="divide-y divide-[#0F172A]/10">
                       {verifiedShops.map((shop) => (
-                        <tr key={shop.id} className="hover:bg-[#F5F5F0]/50">
+                        <tr key={shop.id} className="hover:bg-[#F8FAFC]/50">
                           <td className="py-3.5 px-5">
-                            <p className="font-bold text-[#111111] flex items-center gap-1.5">
+                            <p className="font-bold text-[#0F172A] flex items-center gap-1.5">
                               {shop.name}
                               <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={2.5} />
                             </p>
-                            <p className="text-[12px] text-[#111111]/60">
+                            <p className="text-[12px] text-[#0F172A]/60">
                               Owner: {shop.owner_name}
                             </p>
                           </td>
-                          <td className="py-3.5 px-4 font-semibold text-[#111111]/75">
+                          <td className="py-3.5 px-4 font-semibold text-[#0F172A]/75">
                             {shop.category}
                           </td>
                           <td className="py-3.5 px-4">
@@ -595,7 +595,7 @@ function AdminPortalContent() {
                               }
                             />
                           </td>
-                          <td className="py-3.5 px-4 font-bold tabular-nums text-[#111111]">
+                          <td className="py-3.5 px-4 font-bold tabular-nums text-[#0F172A]">
                             {shop.reliability_score.toFixed(1)}
                           </td>
                           <td className="py-3.5 px-5 text-right">
@@ -604,7 +604,7 @@ function AdminPortalContent() {
                               onClick={() =>
                                 verifyMutation.mutate({ shopId: shop.id, isVerified: false })
                               }
-                              className="lp-btn px-3.5 py-1.5 rounded-lg bg-white text-[#111111] text-[12px] font-bold hover:bg-[#E11D48] hover:text-white"
+                              className="lp-btn px-3.5 py-1.5 rounded-lg bg-white text-[#0F172A] text-[12px] font-bold hover:bg-[#E11D48] hover:text-white"
                             >
                               Revoke
                             </button>
@@ -620,20 +620,20 @@ function AdminPortalContent() {
             {/* Reports & Trust */}
             {activeTab === "reports" && (
               <section className="lp-panel rounded-xl overflow-hidden">
-                <div className="px-5 py-4 bg-[#F5F5F0] border-b border-[#E2E2DA]">
-                  <h2 className="font-display text-[20px] font-extrabold text-[#111111]">
+                <div className="px-5 py-4 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                  <h2 className="font-display text-[20px] font-extrabold text-[#0F172A]">
                     Customer Stock Reports &amp; Trust Queue
                   </h2>
                 </div>
                 {reports.length === 0 ? (
-                  <div className="p-6 text-[13px] text-[#111111]/65">
+                  <div className="p-6 text-[13px] text-[#0F172A]/65">
                     No customer stock reports submitted yet.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-[13px]">
                       <thead>
-                        <tr className="border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#111111]/60">
+                        <tr className="border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#0F172A]/60">
                           <th className="py-3 px-5">Shop &amp; Product</th>
                           <th className="py-3 px-4">Reported</th>
                           <th className="py-3 px-4">GPS</th>
@@ -643,19 +643,19 @@ function AdminPortalContent() {
                       </thead>
                       <tbody className="divide-y divide-[#0F172A]/10">
                         {reports.map((report) => (
-                          <tr key={report.id} className="hover:bg-[#F5F5F0]/50">
+                          <tr key={report.id} className="hover:bg-[#F8FAFC]/50">
                             <td className="py-3.5 px-5">
-                              <p className="font-bold text-[#111111]">{report.product_name}</p>
-                              <p className="text-[12px] text-[#111111]/60">{report.shop_name}</p>
+                              <p className="font-bold text-[#0F172A]">{report.product_name}</p>
+                              <p className="text-[12px] text-[#0F172A]/60">{report.shop_name}</p>
                             </td>
                             <td className="py-3.5 px-4">
                               <StockIndicator status={report.reported_status} compact />
                             </td>
-                            <td className="py-3.5 px-4 tabular-nums font-semibold text-[#111111]/70 whitespace-nowrap">
+                            <td className="py-3.5 px-4 tabular-nums font-semibold text-[#0F172A]/70 whitespace-nowrap">
                               {report.distance_meters.toFixed(1)} m
                             </td>
                             <td className="py-3.5 px-4">
-                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#F5F5F0] border border-[#0F172A]/35">
+                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#0F172A]/35">
                                 {report.status}
                               </span>
                             </td>
@@ -672,7 +672,7 @@ function AdminPortalContent() {
                                       status: "VERIFIED",
                                     })
                                   }
-                                  className="lp-btn px-3 py-1 rounded-lg bg-[#10B981] text-[#111111] text-[12px] font-bold disabled:opacity-35"
+                                  className="lp-btn px-3 py-1 rounded-lg bg-emerald-600 text-white text-[12px] font-bold disabled:opacity-35"
                                 >
                                   Approve
                                 </button>
@@ -705,11 +705,11 @@ function AdminPortalContent() {
             {/* Field Survey Gallery */}
             {activeTab === "survey" && (
               <section className="space-y-4">
-                <div className="lp-panel rounded-xl px-5 py-4 bg-[#F5F5F0]">
-                  <h2 className="font-display text-[20px] font-extrabold text-[#111111]">
+                <div className="lp-panel rounded-xl px-5 py-4 bg-[#F8FAFC]">
+                  <h2 className="font-display text-[20px] font-extrabold text-[#0F172A]">
                     Field Survey Gallery
                   </h2>
-                  <p className="text-[13px] text-[#111111]/65 mt-0.5">
+                  <p className="text-[13px] text-[#0F172A]/65 mt-0.5">
                     Admin-only verification photos from{" "}
                     <code className="font-mono text-[12px] bg-white px-1.5 py-0.5 rounded border border-[#0F172A]/25">
                       frontend/public/images/survey/
@@ -739,7 +739,7 @@ function AdminPortalContent() {
       </div>
 
       {adminToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#059669] text-white border border-[#E2E2DA] shadow-[3px_3px_0px_#EFF6FF] px-4 py-2.5 rounded-lg text-[13px] font-bold">
+        <div className="fixed bottom-6 right-6 z-50 bg-[#059669] text-white border border-[#E2E8F0] shadow-[3px_3px_0px_#EFF6FF] px-4 py-2.5 rounded-lg text-[13px] font-bold">
           {adminToast}
         </div>
       )}

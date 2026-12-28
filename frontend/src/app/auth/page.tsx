@@ -264,9 +264,9 @@ function AuthContent() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] grid grid-cols-1 lg:grid-cols-12">
       {/* Right Brand Panel — Clearly Visible Vendor Photo on Dark Charcoal */}
-      <aside className="order-1 lg:order-2 relative overflow-hidden bg-[#111112] flex flex-col justify-between p-6 sm:p-8 lg:p-10 lg:col-span-5 border-b lg:border-b-0 lg:border-l border-white/10">
+      <aside className="order-1 lg:order-2 relative overflow-hidden bg-[#0F172A] flex flex-col justify-between p-6 sm:p-8 lg:p-10 lg:col-span-5 border-b lg:border-b-0 lg:border-l border-white/10">
         {/* Layer 1: Clearly visible local vendor photo */}
         {!bgPhotoFailed && (
           <img
@@ -280,65 +280,65 @@ function AuthContent() {
         {/* Layer 2: Sleek dark editorial fade veil for crisp text readability */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#111112]/80 via-[#111112]/30 to-[#111112]/90"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0F172A]/80 via-[#0F172A]/30 to-[#0F172A]/90"
         />
 
         {/* Layer 3: Foreground editorial content */}
         <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#111112]/80 backdrop-blur-md border border-[#D2FF00]/40 text-[10px] font-bold uppercase tracking-[0.1em] text-[#D2FF00]">
-            <MapPin className="w-3.5 h-3.5 text-[#D2FF00]" strokeWidth={2.3} />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0F172A]/80 backdrop-blur-md border border-[#10B981]/40 text-[10px] font-bold uppercase tracking-[0.1em] text-[#10B981]">
+            <MapPin className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={2.3} />
             <span>Live Neighborhood Network</span>
           </div>
 
-          <h1 className="text-3xl lg:text-4xl leading-tight tracking-[-0.03em] text-[#F5F5F0] mt-4 lg:mt-6 drop-shadow-sm">
+          <h1 className="text-3xl lg:text-4xl leading-tight tracking-[-0.03em] text-[#F8FAFC] mt-4 lg:mt-6 drop-shadow-sm">
             <span className="font-display font-extrabold block">Real shelves,</span>
-            <span className="font-serif italic font-normal text-[#D2FF00]">
+            <span className="font-display font-extrabold text-[#10B981]">
               verified by local shopkeepers.
             </span>
           </h1>
-          <p className="text-sm lg:text-base font-medium text-[#F5F5F0]/85 max-w-md mt-2.5 lg:mt-4 leading-relaxed drop-shadow-sm">
+          <p className="text-sm lg:text-base font-medium text-[#F8FAFC]/85 max-w-md mt-2.5 lg:mt-4 leading-relaxed drop-shadow-sm">
             See what&apos;s in stock down the road, hold it on WhatsApp for 15
             minutes, and skip wasted trips.
           </p>
 
-          <ul className="hidden lg:block mt-7 space-y-2.5 text-sm font-semibold text-[#F5F5F0]">
+          <ul className="hidden lg:block mt-7 space-y-2.5 text-sm font-semibold text-[#F8FAFC]">
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#D2FF00] mt-0.5 shrink-0" strokeWidth={2.3} />
+              <CheckCircle2 className="w-4 h-4 text-[#10B981] mt-0.5 shrink-0" strokeWidth={2.3} />
               <span>Live distance from where you stand</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#D2FF00] mt-0.5 shrink-0" strokeWidth={2.3} />
+              <CheckCircle2 className="w-4 h-4 text-[#10B981] mt-0.5 shrink-0" strokeWidth={2.3} />
               <span>Search in any language or script</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-[#D2FF00] mt-0.5 shrink-0" strokeWidth={2.3} />
+              <CheckCircle2 className="w-4 h-4 text-[#10B981] mt-0.5 shrink-0" strokeWidth={2.3} />
               <span>Fast 15-minute pickup hold via WhatsApp</span>
             </li>
           </ul>
         </div>
 
         <div className="relative z-10 mt-5 lg:mt-10 grid grid-cols-3 gap-2.5 lg:gap-3">
-          <div className="rounded-xl bg-[#111112]/80 backdrop-blur-md border border-white/15 p-3 lg:p-3.5">
-            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#D2FF00] tabular-nums leading-none">
+          <div className="rounded-xl bg-[#0F172A]/80 backdrop-blur-md border border-white/15 p-3 lg:p-3.5">
+            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#10B981] tabular-nums leading-none">
               {stats ? stats.total_shops : "—"}
             </p>
-            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#F5F5F0]/75 mt-1.5">
+            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#F8FAFC]/75 mt-1.5">
               Shops Live
             </p>
           </div>
-          <div className="rounded-xl bg-[#111112]/80 backdrop-blur-md border border-white/15 p-3 lg:p-3.5">
-            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#D2FF00] tabular-nums leading-none">
+          <div className="rounded-xl bg-[#0F172A]/80 backdrop-blur-md border border-white/15 p-3 lg:p-3.5">
+            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#10B981] tabular-nums leading-none">
               {stats ? stats.total_products : "—"}
             </p>
-            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#F5F5F0]/75 mt-1.5">
+            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#F8FAFC]/75 mt-1.5">
               Indexed Items
             </p>
           </div>
-          <div className="rounded-xl bg-[#111112]/80 backdrop-blur-md border border-white/15 p-3 lg:p-3.5">
-            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#D2FF00] tabular-nums leading-none">
+          <div className="rounded-xl bg-[#0F172A]/80 backdrop-blur-md border border-white/15 p-3 lg:p-3.5">
+            <p className="font-display text-xl lg:text-[24px] font-extrabold text-[#10B981] tabular-nums leading-none">
               {stats ? stats.total_searches : "—"}
             </p>
-            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#F5F5F0]/75 mt-1.5">
+            <p className="text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.06em] text-[#F8FAFC]/75 mt-1.5">
               Searches
             </p>
           </div>
@@ -346,37 +346,37 @@ function AuthContent() {
       </aside>
 
       {/* Left Clean Auth Form Card with Lively Kinetic Backdrop */}
-      <main className="order-2 lg:order-1 lg:col-span-7 relative overflow-hidden flex items-center justify-center p-6 sm:p-12 bg-[#F5F5F0]">
+      <main className="order-2 lg:order-1 lg:col-span-7 relative overflow-hidden flex items-center justify-center p-6 sm:p-12 bg-[#F8FAFC]">
         {/* Lively subtle grid + neon lime & emerald ambient glow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-45"
           style={{
             backgroundImage:
-              "radial-gradient(#111111 0.85px, transparent 0.85px)",
+              "radial-gradient(#0F172A 0.85px, transparent 0.85px)",
             backgroundSize: "24px 24px",
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#D2FF00]/45 blur-3xl animate-pulse"
+          className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-[#10B981]/45 blur-3xl animate-pulse"
         />
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-24 -right-16 w-80 h-80 rounded-full bg-[#10B981]/20 blur-3xl"
         />
 
-        <div className="relative z-10 w-full max-w-[460px] bg-white/95 backdrop-blur-md border border-[#E2E2DA] shadow-[0_16px_40px_rgba(17,17,18,0.08)] rounded-2xl p-6 sm:p-8">
+        <div className="relative z-10 w-full max-w-[460px] bg-white/95 backdrop-blur-md border border-[#E2E8F0] shadow-[0_16px_40px_rgba(17,17,18,0.08)] rounded-2xl p-6 sm:p-8">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="font-display text-[24px] font-extrabold tracking-[-0.02em] text-[#111111]">
+              <h2 className="font-display text-[24px] font-extrabold tracking-[-0.02em] text-[#0F172A]">
                 {mode === "signin"
                   ? "Sign in to LocalPulse"
                   : mode === "signup"
                   ? "Create your account"
                   : "Reset your password"}
               </h2>
-              <p className="text-[13px] font-medium text-[#111111]/65 mt-0.5">
+              <p className="text-[13px] font-medium text-[#0F172A]/65 mt-0.5">
                 {mode === "signin"
                   ? "Continue with Google or your email address."
                   : mode === "signup"
@@ -387,7 +387,7 @@ function AuthContent() {
           </div>
 
           {!supabaseReady && (
-            <div className="mt-4 rounded-lg border border-[#E2E2DA] bg-[#FEF3C7] px-3.5 py-2.5 text-[12px] font-semibold text-[#92400E]">
+            <div className="mt-4 rounded-lg border border-[#E2E8F0] bg-[#FEF3C7] px-3.5 py-2.5 text-[12px] font-semibold text-[#92400E]">
               Supabase Auth keys are missing in this environment. Set{" "}
               <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
               <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>.
@@ -395,7 +395,7 @@ function AuthContent() {
           )}
 
           {user && (
-            <div className="mt-4 rounded-lg bg-[#F5F5F0] border border-[#E2E2DA] px-3.5 py-2.5 text-[12px] font-medium text-[#111111]">
+            <div className="mt-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-[12px] font-medium text-[#0F172A]">
               Signed in as{" "}
               <span className="font-extrabold">
                 {user.email || user.name}
@@ -407,17 +407,17 @@ function AuthContent() {
             <>
               {/* Public Role Switcher: Customer | Shopkeeper ONLY */}
               <div className="mt-5">
-                <span className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/65 mb-2">
+                <span className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/65 mb-2">
                   I am a
                 </span>
-                <div className="grid grid-cols-2 gap-1.5 bg-[#F5F5F0] border border-[#E2E2DA] rounded-xl p-1">
+                <div className="grid grid-cols-2 gap-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-1">
                   <button
                     type="button"
                     onClick={() => setRole("customer")}
                     className={`py-2 px-3 rounded-lg text-[13px] font-bold transition-colors ${
                       role === "customer"
                         ? "bg-[#059669] text-white"
-                        : "text-[#111111]/75 hover:bg-[#D2FF00]/50 hover:text-[#111111]"
+                        : "text-[#0F172A]/75 hover:bg-[#10B981]/50 hover:text-[#0F172A]"
                     }`}
                   >
                     Customer
@@ -428,7 +428,7 @@ function AuthContent() {
                     className={`py-2 px-3 rounded-lg text-[13px] font-bold transition-colors ${
                       role === "vendor"
                         ? "bg-[#059669] text-white"
-                        : "text-[#111111]/75 hover:bg-[#D2FF00]/50 hover:text-[#111111]"
+                        : "text-[#0F172A]/75 hover:bg-[#10B981]/50 hover:text-[#0F172A]"
                     }`}
                   >
                     Shopkeeper
@@ -441,7 +441,7 @@ function AuthContent() {
                 type="button"
                 disabled={isGoogleLoading || isSubmitting}
                 onClick={handleGoogleSignIn}
-                className="lp-btn mt-5 w-full h-11 rounded-lg bg-white text-[#111111] text-[14px] font-bold hover:bg-[#F5F5F0] inline-flex items-center justify-center gap-2.5 disabled:opacity-50"
+                className="lp-btn mt-5 w-full h-11 rounded-lg bg-white text-[#0F172A] text-[14px] font-bold hover:bg-[#F8FAFC] inline-flex items-center justify-center gap-2.5 disabled:opacity-50"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -466,15 +466,15 @@ function AuthContent() {
 
               {/* Divider */}
               <div className="my-5 flex items-center gap-3">
-                <span className="h-[1px] flex-1 bg-[#111112]/15" />
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/50">
+                <span className="h-[1px] flex-1 bg-[#0F172A]/15" />
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/50">
                   Or with email
                 </span>
-                <span className="h-[1px] flex-1 bg-[#111112]/15" />
+                <span className="h-[1px] flex-1 bg-[#0F172A]/15" />
               </div>
 
               {/* Sign In / Sign Up Tabs */}
-              <div className="grid grid-cols-2 border-b border-[#E2E2DA]/15 mb-4">
+              <div className="grid grid-cols-2 border-b border-[#E2E8F0]/15 mb-4">
                 <button
                   type="button"
                   onClick={() => {
@@ -484,8 +484,8 @@ function AuthContent() {
                   }}
                   className={`pb-2.5 text-[13px] font-bold border-b-[2px] transition-colors ${
                     mode === "signin"
-                      ? "border-[#059669] text-[#111111]"
-                      : "border-transparent text-[#111111]/55 hover:text-[#111111]"
+                      ? "border-[#059669] text-[#0F172A]"
+                      : "border-transparent text-[#0F172A]/55 hover:text-[#0F172A]"
                   }`}
                 >
                   Sign In
@@ -499,8 +499,8 @@ function AuthContent() {
                   }}
                   className={`pb-2.5 text-[13px] font-bold border-b-[2px] transition-colors ${
                     mode === "signup"
-                      ? "border-[#059669] text-[#111111]"
-                      : "border-transparent text-[#111111]/55 hover:text-[#111111]"
+                      ? "border-[#059669] text-[#0F172A]"
+                      : "border-transparent text-[#0F172A]/55 hover:text-[#0F172A]"
                   }`}
                 >
                   Sign Up
@@ -514,13 +514,13 @@ function AuthContent() {
               <div>
                 <label
                   htmlFor="auth-fullname"
-                  className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70"
+                  className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70"
                 >
                   Full Name
                 </label>
                 <div className="relative mt-1.5">
                   <UserIcon
-                    className="w-4 h-4 text-[#111111]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#0F172A]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={2}
                   />
                   <input
@@ -540,13 +540,13 @@ function AuthContent() {
             <div>
               <label
                 htmlFor="auth-email"
-                className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70"
+                className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70"
               >
                 Email Address
               </label>
               <div className="relative mt-1.5">
                 <Mail
-                  className="w-4 h-4 text-[#111111]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#0F172A]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   strokeWidth={2}
                 />
                 <input
@@ -567,7 +567,7 @@ function AuthContent() {
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="auth-password"
-                    className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70"
+                    className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70"
                   >
                     Password
                   </label>
@@ -587,7 +587,7 @@ function AuthContent() {
                 </div>
                 <div className="relative mt-1.5">
                   <Lock
-                    className="w-4 h-4 text-[#111111]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#0F172A]/50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={2}
                   />
                   <input
@@ -606,7 +606,7 @@ function AuthContent() {
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#111111]/55 hover:text-[#111111]"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#0F172A]/55 hover:text-[#0F172A]"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" strokeWidth={2} />
@@ -619,13 +619,13 @@ function AuthContent() {
             )}
 
             {errorMsg && (
-              <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border border-[#E2E2DA] bg-[#FEE2E2] p-3">
+              <p className="text-[12px] font-bold text-[#B91C1C] rounded-lg border border-[#E2E8F0] bg-[#FEE2E2] p-3">
                 {errorMsg}
               </p>
             )}
 
             {infoMsg && (
-              <p className="text-[12px] font-semibold text-[#065F46] rounded-lg border border-[#E2E2DA] bg-[#D1FAE5] p-3">
+              <p className="text-[12px] font-semibold text-[#065F46] rounded-lg border border-[#E2E8F0] bg-[#D1FAE5] p-3">
                 {infoMsg}
               </p>
             )}
@@ -633,7 +633,7 @@ function AuthContent() {
             <button
               type="submit"
               disabled={isSubmitting || isGoogleLoading}
-              className="lp-btn w-full h-11 rounded-lg bg-[#059669] text-white text-[14px] font-bold hover:bg-[#111112] inline-flex items-center justify-center gap-2 disabled:opacity-50"
+              className="lp-btn w-full h-11 rounded-lg bg-[#059669] text-white text-[14px] font-bold hover:bg-[#0F172A] inline-flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <span>
                 {isSubmitting
@@ -655,7 +655,7 @@ function AuthContent() {
                   setErrorMsg(null);
                   setInfoMsg(null);
                 }}
-                className="w-full text-[12px] font-bold text-[#111111]/70 hover:text-[#111111] underline underline-offset-4"
+                className="w-full text-[12px] font-bold text-[#0F172A]/70 hover:text-[#0F172A] underline underline-offset-4"
               >
                 Back to Sign In
               </button>
@@ -663,7 +663,7 @@ function AuthContent() {
           </form>
 
           {role === "vendor" && mode !== "forgot" && (
-            <p className="mt-5 pt-4 border-t border-[#E2E2DA]/12 text-[12px] font-medium text-[#111111]/65 flex items-start gap-2">
+            <p className="mt-5 pt-4 border-t border-[#E2E8F0]/12 text-[12px] font-medium text-[#0F172A]/65 flex items-start gap-2">
               <Store className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" strokeWidth={2.2} />
               <span>
                 New shopkeepers are guided through storefront setup right after
@@ -675,7 +675,7 @@ function AuthContent() {
           <div className="mt-4 text-center">
             <Link
               href="/"
-              className="text-[12px] font-semibold text-[#111111]/60 hover:text-[#111111]"
+              className="text-[12px] font-semibold text-[#0F172A]/60 hover:text-[#0F172A]"
             >
               Continue browsing nearby stock
             </Link>
@@ -690,7 +690,7 @@ export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] flex items-center justify-center text-[12px] font-bold uppercase text-[#111111]">
+        <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] flex items-center justify-center text-[12px] font-bold uppercase text-[#0F172A]">
           Loading...
         </div>
       }

@@ -12,14 +12,14 @@ const PIN_COLOR: Record<StockStatus, string> = {
   IN_STOCK: "#10B981",
   LOW_STOCK: "#F59E0B",
   OUT_OF_STOCK: "#E11D48",
-  UNCONFIRMED: "#334155",
+  UNCONFIRMED: "#64748B",
 };
 
 const PIN_TEXT: Record<StockStatus, string> = {
   IN_STOCK: "#FFFFFF",
-  LOW_STOCK: "#09090B",
+  LOW_STOCK: "#0F172A",
   OUT_OF_STOCK: "#FFFFFF",
-  UNCONFIRMED: "#F8FAFC",
+  UNCONFIRMED: "#FFFFFF",
 };
 
 function shortShopName(name: string): string {
@@ -69,7 +69,7 @@ export function MapLibreMap3D({
 
     const map = new maplibregl.Map({
       container: containerRef.current,
-      style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+      style: "https://tiles.openfreemap.org/styles/liberty",
       center: initialCenter,
       zoom: 14.5,
       pitch: 50,
@@ -305,12 +305,12 @@ export function MapLibreMap3D({
   };
 
   return (
-    <div className="relative w-full h-full min-h-[420px] rounded-[28px] overflow-hidden border border-[#E2E2DA] shadow-sm bg-[#F5F5F0]">
+    <div className="relative w-full h-full min-h-[420px] rounded-[28px] overflow-hidden border border-[#E2E8F0] shadow-sm bg-[#F8FAFC]">
       <div ref={containerRef} className="w-full h-full min-h-[420px]" />
 
       {/* Top-Left Hint + Locate Me */}
       <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#0F172A] shadow-sm text-[11px] font-bold text-[#111111]">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border-2 border-[#0F172A] shadow-sm text-[11px] font-bold text-[#0F172A]">
           <Compass className="w-3.5 h-3.5 text-[#059669]" strokeWidth={2.4} />
           Drag to rotate 3D
         </span>
@@ -319,7 +319,7 @@ export function MapLibreMap3D({
           <button
             type="button"
             onClick={handleFitAllShops}
-            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[11px] font-extrabold text-[#111111] hover:bg-[#D2FF00]"
+            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-[11px] font-extrabold text-[#0F172A] hover:bg-[#10B981]"
           >
             <MapPin className="w-3.5 h-3.5 text-[#E11D48]" strokeWidth={2.4} />
             View all shops
@@ -334,7 +334,7 @@ export function MapLibreMap3D({
               hasFittedWithUserRef.current = false;
               onLocateMe();
             }}
-            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#D2FF00] text-[11px] font-extrabold text-[#111111]"
+            className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10B981] text-[11px] font-extrabold text-[#0F172A]"
           >
             <Crosshair className="w-3.5 h-3.5" strokeWidth={2.4} />
             {isLocating ? "Locating..." : "Locate Me"}
@@ -346,7 +346,7 @@ export function MapLibreMap3D({
       {selectedShop && (
         <div className="absolute bottom-3 left-3 right-3 z-20 rounded-2xl bg-white border-2 border-[#0F172A] shadow-sm p-3.5 flex items-center justify-between gap-3">
           {selectedShop.photo_url && (
-            <div className="w-14 h-14 rounded-xl border border-[#E2E2DA] overflow-hidden shrink-0 bg-[#F5F5F0]">
+            <div className="w-14 h-14 rounded-xl border border-[#E2E8F0] overflow-hidden shrink-0 bg-[#F8FAFC]">
               <img
                 src={selectedShop.photo_url}
                 alt={selectedShop.name}
@@ -361,10 +361,10 @@ export function MapLibreMap3D({
               </span>
               <StockIndicator status={selectedShop.primary_status} compact />
             </div>
-            <p className="font-display text-[15px] font-extrabold text-[#111111] truncate mt-0.5">
+            <p className="font-display text-[15px] font-extrabold text-[#0F172A] truncate mt-0.5">
               {selectedShop.name}
             </p>
-            <p className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#111111]/70 tabular-nums">
+            <p className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F172A]/70 tabular-nums">
               <MapPin className="w-3 h-3 text-[#E11D48]" strokeWidth={2.4} />
               <span>{formatDistance(selectedShop.distance_km)}</span>
               <span>·</span>

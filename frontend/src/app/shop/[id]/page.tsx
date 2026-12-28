@@ -111,9 +111,9 @@ export default function ShopDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0]">
+      <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC]">
         <div className="max-w-5xl mx-auto px-4 sm:px-8 py-12 animate-pulse space-y-5">
-          <div className="h-5 w-36 bg-[#111112]/10 rounded-full" />
+          <div className="h-5 w-36 bg-[#0F172A]/10 rounded-full" />
           <div className="nb-card rounded-3xl h-44 bg-white/90" />
           <div className="nb-card rounded-3xl h-64 bg-white/90" />
         </div>
@@ -123,7 +123,7 @@ export default function ShopDetailPage() {
 
   if (error || !shop) {
     return (
-      <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0]">
+      <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC]">
         <div className="max-w-5xl mx-auto px-4 sm:px-8 py-16">
           <div className="nb-card rounded-2xl p-6 bg-white">
             <p className="text-[14px] font-bold text-[#E11D48]">
@@ -131,7 +131,7 @@ export default function ShopDetailPage() {
             </p>
             <Link
               href="/"
-              className="nb-btn mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#D2FF00] text-[13px] font-extrabold text-[#111111]"
+              className="nb-btn mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#10B981] text-[13px] font-extrabold text-[#0F172A]"
             >
               <ArrowLeft className="w-4 h-4" strokeWidth={2.4} />
               Back to Discover
@@ -145,11 +145,11 @@ export default function ShopDetailPage() {
   const catTint = getCategoryTint(shop.category);
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] text-[#111111]">
+    <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] text-[#0F172A]">
       <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
         <Link
           href="/"
-          className="nb-btn inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-[13px] font-extrabold text-[#111111] hover:bg-[#D2FF00]"
+          className="nb-btn inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-[13px] font-extrabold text-[#0F172A] hover:bg-[#10B981]"
         >
           <ArrowLeft className="w-4 h-4" strokeWidth={2.4} />
           Back to Discover
@@ -164,13 +164,13 @@ export default function ShopDetailPage() {
         >
           <div className="flex items-center gap-2.5 flex-wrap">
             <span
-              className={`px-3 py-1 rounded-full border border-[#E2E2DA] shadow-sm text-[11px] font-extrabold uppercase tracking-[0.06em] ${catTint.bg} ${catTint.text}`}
+              className={`px-3 py-1 rounded-full border border-[#E2E8F0] shadow-sm text-[11px] font-extrabold uppercase tracking-[0.06em] ${catTint.bg} ${catTint.text}`}
             >
               {shop.category}
             </span>
 
             {shop.is_verified && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#10B981]/20 border border-[#E2E2DA] text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#111111]">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#10B981]/20 border border-[#E2E8F0] text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#0F172A]">
                 <CheckCircle2
                   className="w-3.5 h-3.5 text-[#047857]"
                   strokeWidth={2.5}
@@ -179,33 +179,33 @@ export default function ShopDetailPage() {
               </span>
             )}
 
-            <span className="inline-flex items-center gap-1 text-[12px] font-bold text-[#111111]/70">
+            <span className="inline-flex items-center gap-1 text-[12px] font-bold text-[#0F172A]/70">
               <User className="w-3.5 h-3.5" strokeWidth={2.4} />
               Owner: {shop.owner_name}
             </span>
 
-            <span className="ml-auto px-3 py-1 rounded-full bg-[#D2FF00] border border-[#E2E2DA] shadow-sm text-[12px] font-extrabold text-[#111111] tabular-nums">
+            <span className="ml-auto px-3 py-1 rounded-full bg-emerald-600 text-white shadow-sm text-[12px] font-extrabold text-[#0F172A] tabular-nums">
               Reliability {shop.reliability_score.toFixed(1)} / 100
             </span>
           </div>
 
-          <h1 className="font-display text-[32px] sm:text-[42px] font-extrabold tracking-[-0.03em] text-[#111111] mt-4 leading-tight">
+          <h1 className="font-display text-[32px] sm:text-[42px] font-extrabold tracking-[-0.03em] text-[#0F172A] mt-4 leading-tight">
             {shop.name}
           </h1>
 
           <div className="mt-5 flex flex-wrap items-center gap-3 text-[13px] font-bold">
-            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#F5F5F0] border border-[#E2E2DA] text-[#111111]">
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A]">
               <MapPin
                 className="w-3.5 h-3.5 text-[#E11D48] shrink-0"
                 strokeWidth={2.5}
               />
               <span>{shop.address}</span>
             </span>
-            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#F5F5F0] border border-[#E2E2DA] text-[#111111] tabular-nums">
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] tabular-nums">
               <Clock className="w-3.5 h-3.5 shrink-0" strokeWidth={2.4} />
               <span>{shop.open_hours}</span>
             </span>
-            <span className="inline-flex items-center px-3.5 py-2 rounded-full bg-[#F5F5F0] border border-[#E2E2DA] text-[#111111]/75 tabular-nums">
+            <span className="inline-flex items-center px-3.5 py-2 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A]/75 tabular-nums">
               {shop.profile_views} views
             </span>
           </div>
@@ -218,11 +218,11 @@ export default function ShopDetailPage() {
           transition={{ duration: 0.28, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
           className="mt-8 nb-card rounded-3xl overflow-hidden bg-white"
         >
-          <div className="px-6 py-4 bg-[#D2FF00] border-b border-[#E2E2DA] flex items-center justify-between flex-wrap gap-2">
-            <h2 className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#111111]">
+          <div className="px-6 py-4 bg-[#10B981] border-b border-[#E2E8F0] flex items-center justify-between flex-wrap gap-2">
+            <h2 className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]">
               Live Inventory ({shop.products.length} Items)
             </h2>
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/80">
+            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/80">
               15-Min Pickup Hold · Pay In Store
             </span>
           </div>
@@ -236,10 +236,10 @@ export default function ShopDetailPage() {
               return (
                 <div
                   key={prod.id}
-                  className="px-5 sm:px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F5F5F0]/60 transition-colors"
+                  className="px-5 sm:px-6 py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F8FAFC]/60 transition-colors"
                 >
                   <div className="flex items-center gap-4 min-w-0 flex-1">
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-[#E2E2DA] shadow-sm overflow-hidden shrink-0 bg-[#F5F5F0]">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden shrink-0 bg-[#F8FAFC]">
                       {photo ? (
                         <img
                           src={photo}
@@ -248,7 +248,7 @@ export default function ShopDetailPage() {
                         />
                       ) : (
                         <div
-                          className={`w-full h-full flex items-center justify-center ${tint.gradient} text-[#111111]`}
+                          className={`w-full h-full flex items-center justify-center ${tint.gradient} text-[#0F172A]`}
                         >
                           <Store className="w-6 h-6" strokeWidth={2.2} />
                         </div>
@@ -257,19 +257,19 @@ export default function ShopDetailPage() {
 
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#111111]/60">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#0F172A]/60">
                           {prod.category}
                         </span>
                         {prod.is_festival_special && (
-                          <span className="text-[10px] font-extrabold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full bg-[#EC4899] border border-[#E2E2DA] text-white">
+                          <span className="text-[10px] font-extrabold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full bg-[#EC4899] border border-[#E2E8F0] text-white">
                             Promo
                           </span>
                         )}
                       </div>
-                      <p className="font-display text-[17px] font-extrabold text-[#111111] mt-0.5">
+                      <p className="font-display text-[17px] font-extrabold text-[#0F172A] mt-0.5">
                         {prod.name}
                       </p>
-                      <p className="text-[12px] font-semibold text-[#111111]/60 tabular-nums mt-0.5">
+                      <p className="text-[12px] font-semibold text-[#0F172A]/60 tabular-nums mt-0.5">
                         Updated {formatMinutesAgo(prod.minutes_since_update)} ·
                         TTL {prod.ttl_hours}h
                       </p>
@@ -283,12 +283,12 @@ export default function ShopDetailPage() {
                           <span className="text-[18px] font-extrabold text-[#047857]">
                             {formatINR(prod.offer_price)}
                           </span>
-                          <span className="ml-1.5 text-[12px] line-through text-[#111111]/45 font-semibold">
+                          <span className="ml-1.5 text-[12px] line-through text-[#0F172A]/45 font-semibold">
                             {formatINR(prod.mrp)}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-[18px] font-extrabold text-[#111111]">
+                        <span className="text-[18px] font-extrabold text-[#0F172A]">
                           {formatINR(prod.mrp)}
                         </span>
                       )}
@@ -309,8 +309,8 @@ export default function ShopDetailPage() {
                         }}
                         className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-extrabold transition-colors ${
                           isOut
-                            ? "bg-[#E5E7EB] text-[#111111]/45 border border-[#E2E2DA]/30 cursor-not-allowed"
-                            : "nb-btn bg-[#10B981] text-[#111111] hover:bg-[#111112] hover:text-white"
+                            ? "bg-[#E5E7EB] text-[#0F172A]/45 border border-[#E2E8F0]/30 cursor-not-allowed"
+                            : "nb-btn bg-emerald-600 text-white hover:bg-[#0F172A] hover:text-white"
                         }`}
                       >
                         <MessageCircle className="w-3.5 h-3.5" strokeWidth={2.4} />
@@ -325,7 +325,7 @@ export default function ShopDetailPage() {
                           setReportFeedback(null);
                           reportMutation.reset();
                         }}
-                        className="text-[12px] font-bold text-[#111111]/65 hover:text-[#E11D48] underline underline-offset-4 whitespace-nowrap"
+                        className="text-[12px] font-bold text-[#0F172A]/65 hover:text-[#E11D48] underline underline-offset-4 whitespace-nowrap"
                       >
                         Report mismatch
                       </button>
@@ -345,27 +345,27 @@ export default function ShopDetailPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#111112]/60 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              className="nb-card rounded-3xl bg-[#F5F5F0] w-full max-w-md p-6 sm:p-8"
+              className="nb-card rounded-3xl bg-[#F8FAFC] w-full max-w-md p-6 sm:p-8"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#10B981] border border-[#E2E2DA] text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#111111]">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#0F172A]">
                     15-Minute Pickup Hold
                   </span>
-                  <h3 className="font-display text-[22px] font-extrabold text-[#111111] mt-2">
+                  <h3 className="font-display text-[22px] font-extrabold text-[#0F172A] mt-2">
                     {reserveProduct.name}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setReserveProduct(null)}
-                  className="p-1.5 rounded-full border border-[#E2E2DA] bg-white hover:bg-[#D2FF00]"
+                  className="p-1.5 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#10B981]"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" strokeWidth={2.5} />
@@ -375,7 +375,7 @@ export default function ShopDetailPage() {
               {!reservationResult ? (
                 <form onSubmit={handleReserveSubmit} className="mt-6 space-y-4">
                   <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#111111]/70">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]/70">
                       Your Name
                     </label>
                     <input
@@ -383,13 +383,13 @@ export default function ShopDetailPage() {
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
                       placeholder="Enter your name"
-                      className="nb-input mt-1.5 w-full h-11 px-4 rounded-xl bg-white text-[14px] font-semibold text-[#111111]"
+                      className="nb-input mt-1.5 w-full h-11 px-4 rounded-xl bg-white text-[14px] font-semibold text-[#0F172A]"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#111111]/70">
+                    <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]/70">
                       Quantity
                     </label>
                     <input
@@ -400,11 +400,11 @@ export default function ShopDetailPage() {
                       onChange={(e) =>
                         setQuantity(Math.max(1, Number(e.target.value)))
                       }
-                      className="nb-input mt-1.5 w-full h-11 px-4 rounded-xl bg-white text-[14px] font-bold text-[#111111] tabular-nums"
+                      className="nb-input mt-1.5 w-full h-11 px-4 rounded-xl bg-white text-[14px] font-bold text-[#0F172A] tabular-nums"
                     />
                   </div>
 
-                  <p className="text-[12px] font-medium text-[#111111]/70">
+                  <p className="text-[12px] font-medium text-[#0F172A]/70">
                     Creates a 15-minute reservation code and opens a pre-filled
                     WhatsApp message to {shop.name}.
                   </p>
@@ -419,7 +419,7 @@ export default function ShopDetailPage() {
                     type="submit"
                     whileTap={{ scale: 0.96 }}
                     disabled={reserveMutation.isPending}
-                    className="nb-btn w-full py-3 rounded-full bg-[#10B981] text-[#111111] text-[14px] font-extrabold hover:bg-[#111112] hover:text-white disabled:opacity-50"
+                    className="nb-btn w-full py-3 rounded-full bg-emerald-600 text-white text-[14px] font-extrabold hover:bg-[#0F172A] hover:text-white disabled:opacity-50"
                   >
                     {reserveMutation.isPending
                       ? "Generating code..."
@@ -432,10 +432,10 @@ export default function ShopDetailPage() {
                     <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#047857]">
                       Reservation Reference Code
                     </p>
-                    <p className="font-display text-[36px] font-extrabold text-[#111111] tabular-nums mt-1">
+                    <p className="font-display text-[36px] font-extrabold text-[#0F172A] tabular-nums mt-1">
                       {reservationResult.reference_code}
                     </p>
-                    <p className="text-[12px] font-semibold text-[#111111]/65 tabular-nums mt-1">
+                    <p className="text-[12px] font-semibold text-[#0F172A]/65 tabular-nums mt-1">
                       Valid for {reservationResult.expires_in_minutes} minutes at
                       counter
                     </p>
@@ -446,7 +446,7 @@ export default function ShopDetailPage() {
                       href={reservationResult.whatsapp_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="nb-btn w-full py-3 rounded-full bg-[#10B981] text-[#111111] text-[14px] font-extrabold hover:bg-[#111112] hover:text-white inline-flex items-center justify-center gap-2"
+                      className="nb-btn w-full py-3 rounded-full bg-emerald-600 text-white text-[14px] font-extrabold hover:bg-[#0F172A] hover:text-white inline-flex items-center justify-center gap-2"
                     >
                       <span>Send on WhatsApp</span>
                       <ExternalLink className="w-4 h-4" strokeWidth={2.4} />
@@ -456,7 +456,7 @@ export default function ShopDetailPage() {
                       <button
                         type="button"
                         disabled
-                        className="w-full py-3 rounded-full bg-[#E5E7EB] text-[#111111]/45 border border-[#E2E2DA]/30 text-[14px] font-extrabold inline-flex items-center justify-center gap-2 cursor-not-allowed"
+                        className="w-full py-3 rounded-full bg-[#E5E7EB] text-[#0F172A]/45 border border-[#E2E8F0]/30 text-[14px] font-extrabold inline-flex items-center justify-center gap-2 cursor-not-allowed"
                       >
                         <span>WhatsApp Unavailable</span>
                       </button>
@@ -479,27 +479,27 @@ export default function ShopDetailPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-[#111112]/60 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#0F172A]/60 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              className="nb-card rounded-3xl bg-[#F5F5F0] w-full max-w-md p-6 sm:p-8"
+              className="nb-card rounded-3xl bg-[#F8FAFC] w-full max-w-md p-6 sm:p-8"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E11D48] border border-[#E2E2DA] text-[10px] font-extrabold uppercase tracking-[0.06em] text-white">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E11D48] border border-[#E2E8F0] text-[10px] font-extrabold uppercase tracking-[0.06em] text-white">
                     GPS-Verified Report
                   </span>
-                  <h3 className="font-display text-[22px] font-extrabold text-[#111111] mt-2">
+                  <h3 className="font-display text-[22px] font-extrabold text-[#0F172A] mt-2">
                     {reportProduct.name}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setReportProduct(null)}
-                  className="p-1.5 rounded-full border border-[#E2E2DA] bg-white hover:bg-[#D2FF00]"
+                  className="p-1.5 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#10B981]"
                   aria-label="Close modal"
                 >
                   <X className="w-4 h-4" strokeWidth={2.5} />
@@ -508,7 +508,7 @@ export default function ShopDetailPage() {
 
               <form onSubmit={handleReportSubmit} className="mt-6 space-y-4">
                 <div>
-                  <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#111111]/70">
+                  <label className="block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#0F172A]/70">
                     Observed Shelf Status
                   </label>
                   <div className="mt-2 grid grid-cols-3 gap-2">
@@ -518,10 +518,10 @@ export default function ShopDetailPage() {
                           key={st}
                           type="button"
                           onClick={() => setReportedStatus(st)}
-                          className={`py-2 px-2 rounded-xl text-[12px] font-extrabold border border-[#E2E2DA] transition-colors ${
+                          className={`py-2 px-2 rounded-xl text-[12px] font-extrabold border border-[#E2E8F0] transition-colors ${
                             reportedStatus === st
                               ? "bg-[#059669] text-white shadow-[2px_2px_0px_#EFF6FF]"
-                              : "bg-white text-[#111111] hover:bg-[#D2FF00]"
+                              : "bg-white text-[#0F172A] hover:bg-[#10B981]"
                           }`}
                         >
                           {st === "OUT_OF_STOCK"
@@ -535,15 +535,15 @@ export default function ShopDetailPage() {
                   </div>
                 </div>
 
-                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#E2E2DA] cursor-pointer">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-[#E2E8F0] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={bypassGps}
                     onChange={(e) => setBypassGps(e.target.checked)}
                     className="mt-0.5 accent-[#059669]"
                   />
-                  <span className="text-[12px] text-[#111111]/75">
-                    <strong className="font-extrabold text-[#111111]">
+                  <span className="text-[12px] text-[#0F172A]/75">
+                    <strong className="font-extrabold text-[#0F172A]">
                       Bypass 150m GPS check (Demo mode)
                     </strong>
                     <br />
@@ -552,13 +552,13 @@ export default function ShopDetailPage() {
                 </label>
 
                 {reportMutation.isError && (
-                  <p className="text-[12px] font-bold text-[#BE123C] rounded-xl border border-[#E2E2DA] bg-[#FFE4E6] p-3">
+                  <p className="text-[12px] font-bold text-[#BE123C] rounded-xl border border-[#E2E8F0] bg-[#FFE4E6] p-3">
                     {(reportMutation.error as Error).message}
                   </p>
                 )}
 
                 {reportFeedback && (
-                  <p className="text-[12px] font-bold text-[#065F46] rounded-xl border border-[#E2E2DA] bg-[#D1FAE5] p-3 tabular-nums">
+                  <p className="text-[12px] font-bold text-[#065F46] rounded-xl border border-[#E2E8F0] bg-[#D1FAE5] p-3 tabular-nums">
                     {reportFeedback}
                   </p>
                 )}

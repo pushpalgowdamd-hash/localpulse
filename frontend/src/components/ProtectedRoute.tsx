@@ -31,8 +31,8 @@ export function ProtectedRoute({
 
   if (isLoading || !authorized) {
     return (
-      <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] flex items-center justify-center px-4">
-        <div className="lp-panel rounded-xl px-6 py-4 text-[12px] font-bold uppercase tracking-[0.08em] text-[#111111]">
+      <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] flex items-center justify-center px-4">
+        <div className="lp-panel rounded-xl px-6 py-4 text-[12px] font-bold uppercase tracking-[0.08em] text-[#0F172A]">
           Verifying access...
         </div>
       </div>

@@ -310,13 +310,13 @@ function VendorConsoleContent() {
 
   if (!shopId) {
     return (
-      <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] px-4 py-12">
+      <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] px-4 py-12">
         <div className="max-w-3xl mx-auto lp-panel rounded-2xl p-8 text-center">
-          <Store className="w-8 h-8 text-[#111111] mx-auto" strokeWidth={2} />
-          <h1 className="font-display text-[22px] font-extrabold text-[#111111] mt-3">
+          <Store className="w-8 h-8 text-[#0F172A] mx-auto" strokeWidth={2} />
+          <h1 className="font-display text-[22px] font-extrabold text-[#0F172A] mt-3">
             No shop linked to your vendor account yet
           </h1>
-          <p className="text-[14px] text-[#111111]/70 mt-1">
+          <p className="text-[14px] text-[#0F172A]/70 mt-1">
             Complete the 3-step shop onboarding to manage live stock and analytics.
           </p>
           <Link
@@ -339,46 +339,135 @@ function VendorConsoleContent() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] text-[#111111]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
+    <div className="min-h-[calc(100vh-68px)] bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
+      {/* Sleek Left Sidebar Dashboard Navigation */}
+      <aside className="lg:w-64 lg:shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col">
+        <div className="p-5 border-b border-slate-100">
+          <div className="flex items-center gap-2.5">
+            <span className="h-9 w-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Store className="w-4 h-4" strokeWidth={2.2} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-emerald-600">
+                Vendor Workspace
+              </p>
+              <p className="text-[14px] font-bold text-slate-900 truncate">
+                {shopDetail ? shopDetail.name : "Loading..."}
+              </p>
+            </div>
+          </div>
+          {shopDetail && (
+            <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold">
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-full border ${
+                  shopDetail.is_verified
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                    : "bg-amber-50 border-amber-200 text-amber-700"
+                }`}
+              >
+                {shopDetail.is_verified ? "Verified" : "Pending"}
+              </span>
+              <span className="text-slate-500 tabular-nums">
+                Score {shopDetail.reliability_score.toFixed(0)}/100
+              </span>
+            </div>
+          )}
+        </div>
+
+        <nav className="p-3 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+          <a
+            href="#quick-update"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 whitespace-nowrap transition-colors"
+          >
+            <MessageSquare className="w-4 h-4 text-emerald-600" strokeWidth={2} />
+            <span>Quick Update</span>
+          </a>
+          <a
+            href="#shop-contact"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 whitespace-nowrap transition-colors"
+          >
+            <Phone className="w-4 h-4 text-slate-500" strokeWidth={2} />
+            <span>Portfolio &amp; Contact</span>
+          </a>
+          <a
+            href="#stock-list"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-semibold bg-emerald-50 text-emerald-800 whitespace-nowrap"
+          >
+            <Store className="w-4 h-4 text-emerald-600" strokeWidth={2} />
+            <span>Inventory ({products.length})</span>
+          </a>
+          <Link
+            href="/analytics"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 whitespace-nowrap transition-colors"
+          >
+            <BarChart3 className="w-4 h-4 text-slate-500" strokeWidth={2} />
+            <span>Business Analytics</span>
+          </Link>
+          <Link
+            href={`/shop/${shopId}`}
+            className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap transition-colors"
+          >
+            <ExternalLink className="w-4 h-4 text-slate-500" strokeWidth={2} />
+            <span>View Public Shop</span>
+          </Link>
+        </nav>
+
+        <div className="hidden lg:block mt-auto p-4 border-t border-slate-100 space-y-3">
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg bg-emerald-50 border border-emerald-100 py-2">
+              <p className="text-[16px] font-extrabold text-emerald-700 tabular-nums leading-none">
+                {counts.inStock}
+              </p>
+              <p className="text-[10px] font-semibold text-emerald-600 mt-1">In</p>
+            </div>
+            <div className="rounded-lg bg-amber-50 border border-amber-100 py-2">
+              <p className="text-[16px] font-extrabold text-amber-700 tabular-nums leading-none">
+                {counts.lowStock}
+              </p>
+              <p className="text-[10px] font-semibold text-amber-600 mt-1">Low</p>
+            </div>
+            <div className="rounded-lg bg-rose-50 border border-rose-100 py-2">
+              <p className="text-[16px] font-extrabold text-rose-700 tabular-nums leading-none">
+                {counts.outOfStock}
+              </p>
+              <p className="text-[10px] font-semibold text-rose-600 mt-1">Out</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="w-full inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-emerald-600 text-white text-[13px] font-semibold hover:bg-emerald-700 shadow-sm transition-colors"
+          >
+            <Plus className="w-4 h-4" strokeWidth={2.3} />
+            Add Product
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Dashboard Content */}
+      <div className="flex-1 min-w-0 px-4 sm:px-8 py-7 max-w-5xl">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#059669]">
-              Vendor Stock Console
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-600">
+              Portfolio &amp; Stock Console
             </p>
-            <div className="flex items-center gap-3 flex-wrap mt-1">
-              <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.02em] text-[#111111]">
-                {shopDetail ? shopDetail.name : "Loading shop..."}
-              </h1>
-              {shopDetail && (
-                <span className="px-2.5 py-0.5 rounded-md bg-white border border-[#E2E2DA] text-[11px] font-bold text-[#111111]">
-                  {shopDetail.is_verified ? "Verified" : "Pending Approval"}
-                </span>
-              )}
-            </div>
+            <h1 className="font-display text-[26px] sm:text-[30px] font-extrabold tracking-[-0.025em] text-slate-900 mt-0.5">
+              {shopDetail ? shopDetail.name : "Loading shop..."}
+            </h1>
             {shopDetail && (
-              <p className="text-[13px] font-medium text-[#111111]/65 mt-0.5">
-                Owner: {shopDetail.owner_name} · {shopDetail.category} · Reliability{" "}
-                <span className="font-bold text-[#111111] tabular-nums">
-                  {shopDetail.reliability_score.toFixed(1)}/100
-                </span>
+              <p className="text-[13px] font-medium text-slate-500 mt-0.5">
+                Owner: {shopDetail.owner_name} · {shopDetail.category}
               </p>
             )}
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            <Link
-              href="/analytics"
-              className="lp-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-white text-[13px] font-bold text-[#111111] hover:bg-[#D2FF00]"
-            >
-              <BarChart3 className="w-4 h-4" strokeWidth={2.1} />
-              Analytics
-            </Link>
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="lp-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-white text-[13px] font-bold text-[#111111] hover:bg-[#D2FF00]"
+              className="lg:hidden inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-white border border-slate-200 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
             >
               <Plus className="w-4 h-4" strokeWidth={2.3} />
               Add Item
@@ -387,22 +476,22 @@ function VendorConsoleContent() {
               type="button"
               disabled={confirmAllMutation.isPending}
               onClick={() => confirmAllMutation.mutate()}
-              className="lp-btn inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-[#10B981] text-[#111111] text-[13px] font-bold hover:bg-[#111112] hover:text-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-emerald-600 text-white text-[13px] font-semibold shadow-sm hover:bg-emerald-700 disabled:opacity-50 transition-colors"
             >
               <Check className="w-4 h-4" strokeWidth={2.5} />
-              {confirmAllMutation.isPending ? "Confirming..." : "Confirm All"}
+              {confirmAllMutation.isPending ? "Confirming..." : "Confirm All Stock"}
             </button>
           </div>
         </div>
 
         {detailError && (
-          <div className="mb-5 lp-panel rounded-xl p-4 bg-[#FEE2E2] text-[13px] font-bold text-[#B91C1C]">
+          <div className="mb-5 rounded-xl p-4 bg-rose-50 border border-rose-200 text-[13px] font-semibold text-rose-700">
             {(detailErrObj as Error).message}
           </div>
         )}
 
         {/* Shop WhatsApp / Mobile Number */}
-        <section className="lp-panel rounded-xl p-4 sm:p-5 mb-5">
+        <section id="shop-contact" className="lp-panel rounded-xl p-4 sm:p-5 mb-5 scroll-mt-20">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -419,7 +508,7 @@ function VendorConsoleContent() {
             <div className="flex-1 min-w-0">
               <label
                 htmlFor="vendor-whatsapp-input"
-                className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]"
+                className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]"
               >
                 <Phone className="w-3.5 h-3.5 text-[#10B981]" strokeWidth={2.2} />
                 <span>Shop WhatsApp / Mobile Number</span>
@@ -430,7 +519,7 @@ function VendorConsoleContent() {
                 )}
               </label>
               <div className="mt-1.5 flex items-center gap-2">
-                <span className="h-10 px-3 rounded-lg bg-[#F5F5F0] border border-[#E2E2DA] inline-flex items-center text-[13px] font-bold text-[#111111] tabular-nums shrink-0">
+                <span className="h-10 px-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] inline-flex items-center text-[13px] font-bold text-[#0F172A] tabular-nums shrink-0">
                   +91
                 </span>
                 <input
@@ -455,7 +544,7 @@ function VendorConsoleContent() {
             <button
               type="submit"
               disabled={savePhoneMutation.isPending || !shopId}
-              className="lp-btn h-10 px-4 rounded-lg bg-[#059669] text-white text-[13px] font-bold hover:bg-[#10B981] hover:text-[#111111] disabled:opacity-40 whitespace-nowrap"
+              className="lp-btn h-10 px-4 rounded-lg bg-[#059669] text-white text-[13px] font-bold hover:bg-[#10B981] hover:text-[#0F172A] disabled:opacity-40 whitespace-nowrap"
             >
               {savePhoneMutation.isPending ? "Saving..." : "Save Number"}
             </button>
@@ -463,15 +552,15 @@ function VendorConsoleContent() {
         </section>
 
         {/* Top Bar: Quick Text Stock Update */}
-        <section className="lp-panel rounded-xl overflow-hidden mb-6">
-          <div className="px-5 py-3 bg-[#F5F5F0] border-b border-[#E2E2DA] flex items-center justify-between gap-2 flex-wrap">
+        <section id="quick-update" className="lp-panel rounded-xl overflow-hidden mb-6 scroll-mt-20">
+          <div className="px-5 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-[#10B981]" strokeWidth={2.2} />
-              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#111111]">
+              <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#0F172A]">
                 Quick Text Stock Update
               </span>
             </div>
-            <span className="text-[11px] font-semibold text-[#111111]/60">
+            <span className="text-[11px] font-semibold text-[#0F172A]/60">
               Powered by Gemini 3.5 Flash-Lite
             </span>
           </div>
@@ -501,10 +590,10 @@ function VendorConsoleContent() {
                   onClick={toggleVoiceInput}
                   aria-label={isListening ? "Stop voice input" : "Speak stock update"}
                   title={isListening ? "Stop listening" : "Speak stock update"}
-                  className={`absolute right-1.5 p-1.5 rounded-md border border-[#E2E2DA] transition-all ${
+                  className={`absolute right-1.5 p-1.5 rounded-md border border-[#E2E8F0] transition-all ${
                     isListening
                       ? "bg-[#E11D48] text-white animate-pulse"
-                      : "bg-[#F5F5F0] text-[#111111] hover:bg-[#D2FF00]"
+                      : "bg-[#F8FAFC] text-[#0F172A] hover:bg-[#10B981]"
                   }`}
                 >
                   {isListening ? (
@@ -517,7 +606,7 @@ function VendorConsoleContent() {
               <button
                 type="submit"
                 disabled={!waMessage.trim() || webhookMutation.isPending}
-                className="lp-btn h-10 px-4 rounded-lg bg-[#059669] text-white text-[13px] font-bold hover:bg-[#111112] inline-flex items-center justify-center gap-1.5 disabled:opacity-40 whitespace-nowrap"
+                className="lp-btn h-10 px-4 rounded-lg bg-[#059669] text-white text-[13px] font-bold hover:bg-[#0F172A] inline-flex items-center justify-center gap-1.5 disabled:opacity-40 whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={2.2} />
                 {webhookMutation.isPending ? "Parsing..." : "Send Update"}
@@ -532,7 +621,7 @@ function VendorConsoleContent() {
                       href={`https://wa.me/${validWa}?text=${encoded}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="lp-btn h-10 px-4 rounded-lg bg-[#10B981] text-[#111111] text-[13px] font-bold hover:bg-[#111112] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="lp-btn h-10 px-4 rounded-lg bg-emerald-600 text-white text-[13px] font-bold hover:bg-[#0F172A] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <span>Send via WhatsApp</span>
                       <ExternalLink className="w-3.5 h-3.5" strokeWidth={2.2} />
@@ -544,7 +633,7 @@ function VendorConsoleContent() {
                     type="button"
                     disabled
                     title="Save a valid 10-digit WhatsApp number above first"
-                    className="h-10 px-4 rounded-lg border border-[#E2E2DA]/25 bg-[#E5E7EB] text-[#111111]/45 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-not-allowed whitespace-nowrap"
+                    className="h-10 px-4 rounded-lg border border-[#E2E8F0]/25 bg-[#E5E7EB] text-[#0F172A]/45 text-[13px] font-bold inline-flex items-center justify-center gap-1.5 cursor-not-allowed whitespace-nowrap"
                   >
                     <span>Send via WhatsApp</span>
                   </button>
@@ -553,7 +642,7 @@ function VendorConsoleContent() {
             </form>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#111111]/55 mr-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0F172A]/55 mr-1">
                 Examples:
               </span>
               {QUICK_CHIPS.map((chip) => (
@@ -561,7 +650,7 @@ function VendorConsoleContent() {
                   key={chip}
                   type="button"
                   onClick={() => setWaMessage(chip)}
-                  className="px-2.5 py-1 rounded-md border border-[#0F172A]/35 bg-[#F5F5F0] text-[11px] font-semibold text-[#111111] hover:border-[#0F172A] hover:bg-[#D2FF00]/50"
+                  className="px-2.5 py-1 rounded-md border border-[#0F172A]/35 bg-[#F8FAFC] text-[11px] font-semibold text-[#0F172A] hover:border-[#0F172A] hover:bg-[#10B981]/50"
                 >
                   {chip}
                 </button>
@@ -569,13 +658,13 @@ function VendorConsoleContent() {
             </div>
 
             {lastWebhookReply && (
-              <div className="p-3 rounded-lg bg-[#D1FAE5] border border-[#E2E2DA] text-[12px] font-semibold text-[#111111] flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 rounded-lg bg-[#D1FAE5] border border-[#E2E8F0] text-[12px] font-semibold text-[#0F172A] flex flex-wrap items-center justify-between gap-2">
                 <span>
                   <strong className="font-bold mr-1">Bot:</strong>
                   {lastWebhookReply.bot_reply}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white border border-[#0F172A]/40 text-[#111111]/75">
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white border border-[#0F172A]/40 text-[#0F172A]/75">
                     {lastWebhookReply.ai_source || lastWebhookReply.parser_source || "gemini-3.5-flash-lite"}
                   </span>
                   {lastWebhookReply.parsed_status && (
@@ -593,7 +682,7 @@ function VendorConsoleContent() {
             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#047857]">
               In Stock
             </p>
-            <p className="font-display text-[26px] font-extrabold text-[#111111] tabular-nums mt-0.5">
+            <p className="font-display text-[26px] font-extrabold text-[#0F172A] tabular-nums mt-0.5">
               {counts.inStock}
             </p>
           </div>
@@ -601,7 +690,7 @@ function VendorConsoleContent() {
             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#92400E]">
               Low Stock
             </p>
-            <p className="font-display text-[26px] font-extrabold text-[#111111] tabular-nums mt-0.5">
+            <p className="font-display text-[26px] font-extrabold text-[#0F172A] tabular-nums mt-0.5">
               {counts.lowStock}
             </p>
           </div>
@@ -609,38 +698,38 @@ function VendorConsoleContent() {
             <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#B91C1C]">
               Out of Stock
             </p>
-            <p className="font-display text-[26px] font-extrabold text-[#111111] tabular-nums mt-0.5">
+            <p className="font-display text-[26px] font-extrabold text-[#0F172A] tabular-nums mt-0.5">
               {counts.outOfStock}
             </p>
           </div>
           <div className="lp-panel rounded-xl p-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/60">
+            <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/60">
               Unconfirmed
             </p>
-            <p className="font-display text-[26px] font-extrabold text-[#111111] tabular-nums mt-0.5">
+            <p className="font-display text-[26px] font-extrabold text-[#0F172A] tabular-nums mt-0.5">
               {counts.unconfirmed}
             </p>
           </div>
         </div>
 
         {/* Inventory Rows */}
-        <section className="lp-panel rounded-xl overflow-hidden">
-          <div className="px-5 py-3 bg-[#F5F5F0] border-b border-[#E2E2DA] flex items-center justify-between">
-            <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#111111]">
+        <section id="stock-list" className="lp-panel rounded-xl overflow-hidden scroll-mt-20">
+          <div className="px-5 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between">
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#0F172A]">
               Catalog Inventory ({products.length} items)
             </h2>
-            <span className="text-[11px] font-semibold text-[#111111]/55">
+            <span className="text-[11px] font-semibold text-[#0F172A]/55">
               One-tap status updates
             </span>
           </div>
 
           <div className="divide-y divide-[#0F172A]/15">
             {detailLoading ? (
-              <div className="p-8 text-[13px] font-semibold text-[#111111]/60">
+              <div className="p-8 text-[13px] font-semibold text-[#0F172A]/60">
                 Loading live inventory...
               </div>
             ) : products.length === 0 ? (
-              <div className="p-8 text-[13px] font-semibold text-[#111111]/60">
+              <div className="p-8 text-[13px] font-semibold text-[#0F172A]/60">
                 No products listed yet. Click &ldquo;Add Item&rdquo; to publish your first product.
               </div>
             ) : (
@@ -659,15 +748,15 @@ function VendorConsoleContent() {
 
         {/* Recent WhatsApp Logs */}
         <section className="mt-6 lp-panel rounded-xl overflow-hidden">
-          <div className="px-5 py-3 bg-[#F5F5F0] border-b border-[#E2E2DA]">
-            <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#111111]">
+          <div className="px-5 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0]">
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#0F172A]">
               Recent WhatsApp Update Log
             </h2>
           </div>
           {logsLoading ? (
-            <div className="p-5 text-[12px] text-[#111111]/60">Loading logs...</div>
+            <div className="p-5 text-[12px] text-[#0F172A]/60">Loading logs...</div>
           ) : waLogs.length === 0 ? (
-            <div className="p-5 text-[12px] text-[#111111]/60">
+            <div className="p-5 text-[12px] text-[#0F172A]/60">
               No WhatsApp updates recorded for this shop yet.
             </div>
           ) : (
@@ -678,23 +767,23 @@ function VendorConsoleContent() {
                   className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px]"
                 >
                   <div className="min-w-0">
-                    <span className="font-bold text-[#111111]">
+                    <span className="font-bold text-[#0F172A]">
                       &ldquo;{log.raw_message}&rdquo;
                     </span>
-                    <span className="text-[#111111]/65 ml-2">
+                    <span className="text-[#0F172A]/65 ml-2">
                       &rarr; {log.bot_reply}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 tabular-nums">
                     {log.parser_source && (
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#F5F5F0] border border-[#0F172A]/30 text-[#111111]/70">
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#F8FAFC] border border-[#0F172A]/30 text-[#0F172A]/70">
                         {log.parser_source}
                       </span>
                     )}
                     {log.parsed_status && (
                       <StockIndicator status={log.parsed_status} compact />
                     )}
-                    <span className="text-[11px] text-[#111111]/55">
+                    <span className="text-[11px] text-[#0F172A]/55">
                       {new Date(log.created_at).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -710,28 +799,28 @@ function VendorConsoleContent() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-[#059669] text-white border border-[#E2E2DA] shadow-[3px_3px_0px_#EFF6FF] px-4 py-2.5 rounded-lg text-[13px] font-bold">
+        <div className="fixed bottom-6 right-6 z-50 bg-[#059669] text-white border border-[#E2E8F0] shadow-[3px_3px_0px_#EFF6FF] px-4 py-2.5 rounded-lg text-[13px] font-bold">
           {toast}
         </div>
       )}
 
       {/* Add Product Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-[#111112]/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0F172A]/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="lp-panel rounded-2xl bg-white w-full max-w-md p-6">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#059669]">
                   Catalog Addition
                 </p>
-                <h2 className="font-display text-[20px] font-extrabold text-[#111111] mt-0.5">
+                <h2 className="font-display text-[20px] font-extrabold text-[#0F172A] mt-0.5">
                   Add Product or Offer
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="p-1 rounded-lg border border-[#E2E2DA] hover:bg-[#D2FF00]"
+                className="p-1 rounded-lg border border-[#E2E8F0] hover:bg-[#10B981]"
                 aria-label="Close modal"
               >
                 <X className="w-4 h-4" strokeWidth={2.2} />
@@ -740,7 +829,7 @@ function VendorConsoleContent() {
 
             <form onSubmit={handleCreateProduct} className="mt-5 space-y-3.5">
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+                <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                   Product Name *
                 </label>
                 <input
@@ -755,7 +844,7 @@ function VendorConsoleContent() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                     Category
                   </label>
                   <select
@@ -773,7 +862,7 @@ function VendorConsoleContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                     Brand (Optional)
                   </label>
                   <input
@@ -788,7 +877,7 @@ function VendorConsoleContent() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                     MRP (₹) *
                   </label>
                   <input
@@ -802,7 +891,7 @@ function VendorConsoleContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                     Offer (₹)
                   </label>
                   <input
@@ -815,7 +904,7 @@ function VendorConsoleContent() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/70">
+                  <label className="block text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/70">
                     TTL (hrs)
                   </label>
                   <input
@@ -829,14 +918,14 @@ function VendorConsoleContent() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 p-3 rounded-lg bg-[#F5F5F0] border border-[#E2E2DA] cursor-pointer">
+              <label className="flex items-center gap-2 p-3 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newIsFestival}
                   onChange={(e) => setNewIsFestival(e.target.checked)}
                   className="accent-[#EFF6FF]"
                 />
-                <span className="text-[13px] font-bold text-[#111111]">
+                <span className="text-[13px] font-bold text-[#0F172A]">
                   Mark as Festival Offer
                 </span>
               </label>
@@ -850,7 +939,7 @@ function VendorConsoleContent() {
               <button
                 type="submit"
                 disabled={createProductMutation.isPending}
-                className="lp-btn w-full py-2.5 rounded-lg bg-[#059669] text-white text-[13px] font-bold hover:bg-[#10B981] hover:text-[#111111] disabled:opacity-50"
+                className="lp-btn w-full py-2.5 rounded-lg bg-[#059669] text-white text-[13px] font-bold hover:bg-[#10B981] hover:text-[#0F172A] disabled:opacity-50"
               >
                 {createProductMutation.isPending ? "Saving..." : "Add to Catalog"}
               </button>

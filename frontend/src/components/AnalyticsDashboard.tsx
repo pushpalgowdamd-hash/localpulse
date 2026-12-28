@@ -38,9 +38,9 @@ function AnalyticsContent() {
 
   if (!shopId) {
     return (
-      <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] px-4 py-12">
+      <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] px-4 py-12">
         <div className="max-w-3xl mx-auto lp-panel rounded-2xl p-8 text-center">
-          <h1 className="font-display text-[22px] font-extrabold text-[#111111]">
+          <h1 className="font-display text-[22px] font-extrabold text-[#0F172A]">
             Link a shop to unlock analytics
           </h1>
           <Link
@@ -55,21 +55,21 @@ function AnalyticsContent() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-72px)] bg-[#F5F5F0] text-[#111111]">
+    <div className="min-h-[calc(100vh-72px)] bg-[#F8FAFC] text-[#0F172A]">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <Link
               href="/vendor"
-              className="lp-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-[12px] font-bold text-[#111111] hover:bg-[#D2FF00]"
+              className="lp-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-[12px] font-bold text-[#0F172A] hover:bg-[#10B981]"
             >
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={2.2} />
               Back to Stock Console
             </Link>
-            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.02em] text-[#111111] mt-3">
+            <h1 className="font-display text-[28px] sm:text-[32px] font-extrabold tracking-[-0.02em] text-[#0F172A] mt-3">
               Market Analytics
             </h1>
-            <div className="flex items-center gap-2 flex-wrap mt-1 text-[12px] font-semibold text-[#111111]/65 tabular-nums">
+            <div className="flex items-center gap-2 flex-wrap mt-1 text-[12px] font-semibold text-[#0F172A]/65 tabular-nums">
               <MapPin className="w-3.5 h-3.5 text-[#059669]" strokeWidth={2.2} />
               <span>
                 {analytics?.radius_km ?? 3} km PostGIS radius centered on{" "}
@@ -78,14 +78,14 @@ function AnalyticsContent() {
                   : "your shop pin"}
               </span>
               {analytics?.has_seed_data && (
-                <span className="px-2 py-0.5 rounded bg-[#D2FF00]/50 border border-[#0F172A]/40 text-[10px] font-bold uppercase text-[#111111]">
+                <span className="px-2 py-0.5 rounded bg-[#10B981]/50 border border-[#0F172A]/40 text-[10px] font-bold uppercase text-[#0F172A]">
                   Includes demo seed
                 </span>
               )}
             </div>
           </div>
 
-          <div className="lp-panel inline-flex items-center gap-2 h-10 px-3.5 rounded-lg text-[13px] font-bold text-[#111111]">
+          <div className="lp-panel inline-flex items-center gap-2 h-10 px-3.5 rounded-lg text-[13px] font-bold text-[#0F172A]">
             <Store className="w-4 h-4 text-[#10B981]" strokeWidth={2.2} />
             <span>{analytics?.shop_name || "Your Shop"}</span>
           </div>
@@ -100,19 +100,19 @@ function AnalyticsContent() {
         {/* Compact Cached Vendor Action Hint */}
         {analytics?.action_hint && (
           <div className="mb-6 lp-panel rounded-xl p-4 bg-[#FFFBEB] flex items-start gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#D2FF00] border border-[#E2E2DA] flex items-center justify-center shrink-0">
-              <Lightbulb className="w-4 h-4 text-[#111111]" strokeWidth={2.2} />
+            <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Lightbulb className="w-4 h-4 text-[#0F172A]" strokeWidth={2.2} />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]">
+                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]">
                   Vendor Action Hint
                 </span>
-                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-[#0F172A]/30 text-[#111111]/65">
+                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-[#0F172A]/30 text-[#0F172A]/65">
                   Cached · {analytics.ai_source || "gemini-3.5-flash-lite"}
                 </span>
               </div>
-              <p className="text-[14px] font-semibold text-[#111111] mt-0.5">
+              <p className="text-[14px] font-semibold text-[#0F172A] mt-0.5">
                 {analytics.action_hint}
               </p>
             </div>
@@ -123,50 +123,50 @@ function AnalyticsContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="lp-panel rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/65">
+              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/65">
                 Profile Views
               </p>
               <Eye className="w-4 h-4 text-[#059669]" strokeWidth={2.2} />
             </div>
-            <p className="font-display text-[36px] font-extrabold text-[#111111] tabular-nums mt-2">
+            <p className="font-display text-[36px] font-extrabold text-[#0F172A] tabular-nums mt-2">
               {isLoading ? "—" : <CountUpNumber value={analytics?.profile_views ?? 0} />}
             </p>
-            <p className="text-[12px] font-medium text-[#111111]/60 mt-1">
+            <p className="text-[12px] font-medium text-[#0F172A]/60 mt-1">
               Live customer inventory inspections
             </p>
           </div>
 
           <div className="lp-panel rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/65">
+              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/65">
                 Reliability Index
               </p>
               <ShieldCheck className="w-4 h-4 text-[#10B981]" strokeWidth={2.2} />
             </div>
-            <p className="font-display text-[36px] font-extrabold text-[#111111] tabular-nums mt-2">
+            <p className="font-display text-[36px] font-extrabold text-[#0F172A] tabular-nums mt-2">
               {isLoading ? (
                 "—"
               ) : (
                 <CountUpNumber value={analytics?.reliability_score ?? 0} decimals={1} />
               )}
-              <span className="text-[16px] font-semibold text-[#111111]/55"> / 100</span>
+              <span className="text-[16px] font-semibold text-[#0F172A]/55"> / 100</span>
             </p>
-            <p className="text-[12px] font-medium text-[#111111]/60 mt-1">
+            <p className="text-[12px] font-medium text-[#0F172A]/60 mt-1">
               {analytics?.reliability_explanation || "Gemini Trust & Freshness Score"}
             </p>
           </div>
 
           <div className="lp-panel rounded-xl p-5">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111]/65">
+              <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#0F172A]/65">
                 Missed Demand (3 km)
               </p>
               <TrendingDown className="w-4 h-4 text-[#E11D48]" strokeWidth={2.2} />
             </div>
-            <p className="font-display text-[36px] font-extrabold text-[#111111] tabular-nums mt-2">
+            <p className="font-display text-[36px] font-extrabold text-[#0F172A] tabular-nums mt-2">
               {isLoading ? "—" : <CountUpNumber value={analytics?.missed_demand_count ?? 0} />}
             </p>
-            <p className="text-[12px] font-medium text-[#111111]/60 mt-1">
+            <p className="text-[12px] font-medium text-[#0F172A]/60 mt-1">
               Gemini Demand Grouping &amp; Trend Insights
             </p>
           </div>
@@ -180,11 +180,11 @@ function AnalyticsContent() {
                 <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#059669]">
                   7-Day Rolling Trend
                 </p>
-                <h2 className="font-display text-[18px] font-extrabold text-[#111111]">
+                <h2 className="font-display text-[18px] font-extrabold text-[#0F172A]">
                   Top Local Searches
                 </h2>
               </div>
-              <span className="text-[11px] font-bold text-[#111111]/60">
+              <span className="text-[11px] font-bold text-[#0F172A]/60">
                 3 km radius
               </span>
             </div>
@@ -197,7 +197,8 @@ function AnalyticsContent() {
                     margin={{ top: 8, right: 8, left: -20, bottom: 8 }}
                   >
                     <CartesianGrid
-                      stroke="rgba(24,19,43,0.10)"
+                      stroke="#E2E8F0"
+                      strokeDasharray="3 3"
                       vertical={false}
                     />
                     <XAxis
@@ -206,23 +207,23 @@ function AnalyticsContent() {
                       tickFormatter={(v: string) =>
                         v.length > 10 ? `${v.slice(0, 9)}…` : v
                       }
-                      tick={{ fill: "#0F172A", fontSize: 11, fontWeight: 600 }}
-                      axisLine={{ stroke: "#0F172A", strokeWidth: 1.5 }}
+                      tick={{ fill: "#334155", fontSize: 12, fontWeight: 600 }}
+                      axisLine={{ stroke: "#CBD5E1", strokeWidth: 1 }}
                       tickLine={false}
                     />
                     <YAxis
                       allowDecimals={false}
-                      tick={{ fill: "#0F172A", fontSize: 11, fontWeight: 600 }}
+                      tick={{ fill: "#64748B", fontSize: 11, fontWeight: 600 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
-                      cursor={{ fill: "rgba(255,204,41,0.22)" }}
+                      cursor={{ fill: "rgba(16,185,129,0.10)" }}
                       contentStyle={{
                         backgroundColor: "#FFFFFF",
-                        border: "1.5px solid #0F172A",
-                        borderRadius: "8px",
-                        boxShadow: "2px 2px 0px #0F172A",
+                        border: "1px solid #E2E8F0",
+                        borderRadius: "10px",
+                        boxShadow: "0 10px 25px rgba(15,23,42,0.08)",
                         color: "#0F172A",
                         fontSize: "12px",
                         fontWeight: 600,
@@ -231,16 +232,14 @@ function AnalyticsContent() {
                     <Bar
                       dataKey="count"
                       name="Searches (7d)"
-                      fill="#059669"
-                      stroke="#0F172A"
-                      strokeWidth={1.5}
-                      radius={[6, 6, 0, 0]}
-                      maxBarSize={42}
+                      fill="#10B981"
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={44}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-full flex items-center justify-center text-center text-[13px] font-medium text-[#111111]/60 px-6">
+                <div className="h-full flex items-center justify-center text-center text-[13px] font-medium text-[#0F172A]/60 px-6">
                   No customer searches logged within 3 km of your shop yet.
                 </div>
               )}
@@ -253,11 +252,11 @@ function AnalyticsContent() {
                 <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#E11D48]">
                   Gemini Demand Grouping
                 </p>
-                <h2 className="font-display text-[18px] font-extrabold text-[#111111]">
+                <h2 className="font-display text-[18px] font-extrabold text-[#0F172A]">
                   Unmet Demand
                 </h2>
               </div>
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#F5F5F0] border border-[#0F172A]/40 text-[#111111]/70">
+              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#0F172A]/40 text-[#0F172A]/70">
                 {analytics?.ai_source || "gemini-3.5-flash-lite"}
               </span>
             </div>
@@ -266,19 +265,19 @@ function AnalyticsContent() {
               {analytics && analytics.unmet_demand_clusters.length > 0 ? (
                 <table className="w-full text-left border-collapse text-[13px]">
                   <thead>
-                    <tr className="bg-[#F5F5F0] border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#111111]/65">
+                    <tr className="bg-[#F8FAFC] border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#0F172A]/65">
                       <th className="py-2.5 px-4">Cluster</th>
                       <th className="py-2.5 px-4 text-right">Count</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#0F172A]/10">
                     {analytics.unmet_demand_clusters.map((cluster) => (
-                      <tr key={cluster.cluster_id} className="hover:bg-[#F5F5F0]/50">
+                      <tr key={cluster.cluster_id} className="hover:bg-[#F8FAFC]/50">
                         <td className="py-3 px-4">
-                          <p className="font-bold text-[#111111]">
+                          <p className="font-bold text-[#0F172A]">
                             {cluster.cluster_label}
                           </p>
-                          <p className="text-[11px] text-[#111111]/60 mt-0.5">
+                          <p className="text-[11px] text-[#0F172A]/60 mt-0.5">
                             {cluster.sample_queries.join(", ")}
                           </p>
                         </td>
@@ -292,7 +291,7 @@ function AnalyticsContent() {
                   </tbody>
                 </table>
               ) : (
-                <div className="p-6 text-[13px] font-medium text-[#111111]/60">
+                <div className="p-6 text-[13px] font-medium text-[#0F172A]/60">
                   Repeated zero-result searches near your shop will cluster here automatically.
                 </div>
               )}
@@ -302,13 +301,13 @@ function AnalyticsContent() {
 
         {/* Stock-Out Impact Table */}
         <section className="mt-6 lp-panel rounded-xl overflow-hidden">
-          <div className="px-5 py-3.5 bg-[#F5F5F0] border-b border-[#E2E2DA] flex items-center justify-between flex-wrap gap-2">
-            <h2 className="font-display text-[17px] font-extrabold text-[#111111]">
+          <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#E2E8F0] flex items-center justify-between flex-wrap gap-2">
+            <h2 className="font-display text-[17px] font-extrabold text-[#0F172A]">
               Stock-Out &amp; Expired Item Impact
             </h2>
             <Link
               href="/vendor"
-              className="lp-btn px-3.5 py-1.5 rounded-lg bg-[#059669] text-white text-[12px] font-bold hover:bg-[#10B981] hover:text-[#111111]"
+              className="lp-btn px-3.5 py-1.5 rounded-lg bg-[#059669] text-white text-[12px] font-bold hover:bg-[#10B981] hover:text-[#0F172A]"
             >
               Update Stock
             </Link>
@@ -317,7 +316,7 @@ function AnalyticsContent() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-[13px]">
                 <thead>
-                  <tr className="border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#111111]/60">
+                  <tr className="border-b border-[#0F172A]/15 text-[11px] font-bold uppercase tracking-[0.05em] text-[#0F172A]/60">
                     <th className="py-2.5 px-5">Item</th>
                     <th className="py-2.5 px-4">Last Update</th>
                     <th className="py-2.5 px-4">Est. Missed Searches</th>
@@ -326,11 +325,11 @@ function AnalyticsContent() {
                 </thead>
                 <tbody className="divide-y divide-[#0F172A]/10">
                   {analytics.stock_out_impact.map((item) => (
-                    <tr key={item.product_id} className="hover:bg-[#F5F5F0]/50">
-                      <td className="py-3.5 px-5 font-bold text-[#111111]">
+                    <tr key={item.product_id} className="hover:bg-[#F8FAFC]/50">
+                      <td className="py-3.5 px-5 font-bold text-[#0F172A]">
                         {item.product_name}
                       </td>
-                      <td className="py-3.5 px-4 text-[#111111]/65 tabular-nums">
+                      <td className="py-3.5 px-4 text-[#0F172A]/65 tabular-nums">
                         {formatMinutesAgo(item.minutes_since_update)}
                       </td>
                       <td className="py-3.5 px-4 font-bold text-[#E11D48] tabular-nums">
@@ -345,7 +344,7 @@ function AnalyticsContent() {
               </table>
             </div>
           ) : (
-            <div className="p-5 text-[13px] font-medium text-[#111111]/60">
+            <div className="p-5 text-[13px] font-medium text-[#0F172A]/60">
               All catalog items are currently confirmed in stock or low stock.
             </div>
           )}

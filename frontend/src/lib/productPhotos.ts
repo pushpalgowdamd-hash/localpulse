@@ -61,20 +61,20 @@ export function getCategoryTint(category: string): {
   const lower = (category || "").toLowerCase();
   if (lower.includes("sweet"))
     return {
-      bg: "bg-[#D2FF00]",
-      text: "text-[#111111]",
+      bg: "bg-[#10B981]",
+      text: "text-[#0F172A]",
       gradient: "bg-gradient-to-br from-[#EFF6FF] via-[#FDE68A] to-[#F8FAFC]",
     };
   if (lower.includes("veg"))
     return {
       bg: "bg-[#10B981]",
-      text: "text-[#111111]",
+      text: "text-[#0F172A]",
       gradient: "bg-gradient-to-br from-[#10B981] via-[#6EE7B7] to-[#ECFDF5]",
     };
   if (lower.includes("baker"))
     return {
       bg: "bg-[#FB923C]",
-      text: "text-[#111111]",
+      text: "text-[#0F172A]",
       gradient: "bg-gradient-to-br from-[#FB923C] via-[#FDBA74] to-[#FFF7ED]",
     };
   if (lower.includes("chat") || lower.includes("snack"))
@@ -96,8 +96,8 @@ export function getCategoryTint(category: string): {
       gradient: "bg-gradient-to-br from-[#059669] via-[#93C5FD] to-[#EFF6FF]",
     };
   return {
-    bg: "bg-[#D2FF00]",
-    text: "text-[#111111]",
+    bg: "bg-[#10B981]",
+    text: "text-[#0F172A]",
     gradient: "bg-gradient-to-br from-[#EFF6FF] via-[#FDE68A] to-[#F8FAFC]",
   };
 }
