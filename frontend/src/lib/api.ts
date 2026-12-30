@@ -242,10 +242,11 @@ export const api = {
       let detail = `Request failed (${res.status}) [${apiBase}/shops/nearby]`;
       try {
         const data = await res.json();
-        if (data?.detail) detail = String(data.detail);
+        if (data?.detail) detail = `${String(data.detail)} (HTTP ${res.status})`;
       } catch {
         // ignore
       }
+      console.error("[LocalPulse] GET /shops/nearby error:", res.status, detail);
       throw new Error(detail);
     }
     const matchedRadiusKm = res.headers.get("X-Matched-Radius-Km");

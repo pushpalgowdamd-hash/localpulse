@@ -287,7 +287,14 @@ export default function DiscoverPage() {
         return result;
       } catch (err) {
         if (controller.signal.reason === "timeout") {
-          throw new Error("Live server is still waking up. Tap Retry to try again.");
+          const timeoutErr = new Error(
+            "Live server is still waking up. Tap Retry to try again."
+          );
+          console.error("[LocalPulse] Nearby inventory timeout after 15s:", timeoutErr);
+          throw timeoutErr;
+        }
+        if ((err as { name?: string })?.name !== "AbortError") {
+          console.error("[LocalPulse] Nearby inventory fetch failed:", err);
         }
         throw err;
       } finally {
@@ -299,7 +306,8 @@ export default function DiscoverPage() {
     staleTime: 2 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    retry: 1,
+    retry: 2,
+    retryDelay: 3000,
   });
 
   useEffect(() => {
@@ -673,9 +681,9 @@ export default function DiscoverPage() {
         {isLoading ? (
           <div className="space-y-4">
             {isSlowLoad && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-600 text-white shadow-sm text-[12px] font-extrabold text-[#0F172A]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#059669] animate-pulse border border-[#0F172A]" />
-                <span>Waking up live server...</span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-600 text-white shadow-sm text-[12px] font-extrabold">
+                <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
+                <span>Loading nearby shops...</span>
               </div>
             )}
             <div className="flex gap-4 overflow-hidden">

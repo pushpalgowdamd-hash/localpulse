@@ -153,7 +153,7 @@ _executor = ThreadPoolExecutor(max_workers=3)
 _client = None
 _client_key = None
 _cache_lock = threading.Lock()
-_search_cache: dict[str, tuple[float, CatalogSearchSchema]] = {}
+_search_cache: dict[str, tuple[float, CatalogSearchSchema, str]] = {}
 _SEARCH_CACHE_TTL_S = 300
 
 
@@ -451,6 +451,7 @@ def search_catalog(
         cached = _search_cache.get(cache_key)
         if cached and (now - cached[0]) < _SEARCH_CACHE_TTL_S:
             result = cached[1]
+            cached_source = cached[2] if len(cached) > 2 else settings.GEMINI_PARSER_MODEL
             matches = [
                 (prod_by_id[m.product_id], round(float(m.relevance_score), 1))
                 for m in result.matches
@@ -458,7 +459,7 @@ def search_catalog(
             ]
             matches.sort(key=lambda pair: pair[1], reverse=True)
             clean_canonical = normalize_simple(result.canonical_query)[:180] or raw_q[:180]
-            return matches, clean_canonical, ai_source
+            return matches, clean_canonical, cached_source
 
     prompt = (
         f"Customer query: {raw_q}\n"
@@ -505,7 +506,7 @@ def search_catalog(
         with _cache_lock:
             if len(_search_cache) > 512:
                 _search_cache.clear()
-            _search_cache[cache_key] = (now, result)
+            _search_cache[cache_key] = (now, result, ai_source)
 
     return matches, clean_canonical, ai_source
 
