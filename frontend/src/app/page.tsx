@@ -322,9 +322,18 @@ export default function DiscoverPage() {
 
   const carouselItems = useMemo<CarouselItem[]>(() => {
     const list: CarouselItem[] = [];
-    for (const shop of shops) {
-      for (const product of shop.matched_products) {
-        list.push({ product, shop });
+    const maxLen = shops.reduce(
+      (max, shop) => Math.max(max, shop.matched_products.length),
+      0
+    );
+    // Round-robin across shops so every active shop (including newly added ones)
+    // shows up right away in the live carousel instead of being buried after closer shops.
+    for (let i = 0; i < maxLen; i += 1) {
+      for (const shop of shops) {
+        const product = shop.matched_products[i];
+        if (product) {
+          list.push({ product, shop });
+        }
       }
     }
     return list;
@@ -690,7 +699,7 @@ export default function DiscoverPage() {
             ref={carouselRef}
             className="flex gap-5 overflow-x-auto no-scrollbar pb-4 pt-1 snap-x snap-mandatory"
           >
-            {carouselItems.slice(0, 14).map(({ product, shop }, idx) => {
+            {carouselItems.slice(0, 40).map(({ product, shop }, idx) => {
               const photo = resolveProductImage(product);
               const indexLabel = String(idx + 1).padStart(2, "0");
               const discountPct =

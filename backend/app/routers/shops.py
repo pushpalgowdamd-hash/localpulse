@@ -127,6 +127,26 @@ def _query_postgis_within(db: Session, lat: float, lng: float, radius_km: float)
     ).all()
 
 
+def _query_postgis_all_active(db: Session, lat: float, lng: float, limit: int = 50):
+    return db.execute(
+        text(
+            """
+            SELECT id::text,
+                   ROUND(
+                     (ST_Distance(location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) / 1000.0)::numeric,
+                     2
+                   )::float AS distance_km
+            FROM shops
+            WHERE is_suspended = FALSE
+              AND is_active = TRUE
+            ORDER BY distance_km ASC
+            LIMIT :limit;
+            """
+        ),
+        {"lat": lat, "lng": lng, "limit": limit},
+    ).all()
+
+
 @router.get("/nearby", response_model=list[ShopSummaryOut])
 def get_nearby_shops(
     response: Response,
@@ -159,38 +179,14 @@ def get_nearby_shops(
                 return cached[1]
 
     matched_radius_label = str(radius_km)
-    postgis_rows = _query_postgis_within(db, lat, lng, radius_km)
-
-    # Progressive PostGIS auto-radius expansion: requested -> 1 -> 3 -> 10 -> nearest available
-    if not postgis_rows and auto_expand:
-        for candidate_km in (1.0, 3.0, 10.0, 25.0):
-            if candidate_km <= radius_km:
-                continue
-            postgis_rows = _query_postgis_within(db, lat, lng, candidate_km)
-            if postgis_rows:
-                matched_radius_label = str(candidate_km)
-                break
-
-        if not postgis_rows:
-            postgis_rows = db.execute(
-                text(
-                    """
-                    SELECT id::text,
-                           ROUND(
-                             (ST_Distance(location, ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography) / 1000.0)::numeric,
-                             2
-                           )::float AS distance_km
-                    FROM shops
-                    WHERE is_suspended = FALSE
-                      AND is_active = TRUE
-                    ORDER BY location <-> ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
-                    LIMIT 20;
-                    """
-                ),
-                {"lat": lat, "lng": lng},
-            ).all()
-            if postgis_rows:
-                matched_radius_label = "nearest"
+    if auto_expand:
+        # Include all active, non-suspended registered shops sorted closest-first
+        # so newly added shops outside the initial 1 km / 25 km cluster always appear.
+        postgis_rows = _query_postgis_all_active(db, lat, lng, limit=50)
+        if postgis_rows and any(float(row[1]) > radius_km for row in postgis_rows):
+            matched_radius_label = "nearest"
+    else:
+        postgis_rows = _query_postgis_within(db, lat, lng, radius_km)
 
     response.headers["X-Matched-Radius-Km"] = matched_radius_label
 
