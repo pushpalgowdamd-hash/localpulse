@@ -2,9 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.auth import require_admin
 from app.database import get_db
-from app.models import User
 from app.schemas import DbHealthResponse
 
 router = APIRouter(prefix="/health", tags=["health"])
@@ -12,7 +10,6 @@ router = APIRouter(prefix="/health", tags=["health"])
 
 @router.get("/db", response_model=DbHealthResponse)
 def check_database_health(
-    _: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     try:

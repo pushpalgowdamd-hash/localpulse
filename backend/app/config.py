@@ -52,7 +52,17 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        required_defaults = [
+            "https://localpulse-wine.vercel.app",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]
+        configured = [
+            o.strip().rstrip("/")
+            for o in (self.CORS_ORIGINS or "").split(",")
+            if o.strip()
+        ]
+        return list(dict.fromkeys(configured + required_defaults))
 
 
 settings = Settings()
