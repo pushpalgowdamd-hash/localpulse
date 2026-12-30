@@ -245,49 +245,6 @@ def _invoke_ai_json(
     return _invoke_gemini_json(prompt, system_instruction, schema_cls), settings.GEMINI_PARSER_MODEL
 
 
-def _transcribe_with_groq_whisper(audio_bytes: bytes, mime_type: str = "audio/webm") -> dict:
-    """Transcribe spoken audio via Groq whisper-large-v3-turbo (sub-second, multilingual)."""
-    key = (settings.GROQ_API_KEY or "").strip()
-    if not key:
-        raise GeminiUnavailableError("GROQ_API_KEY is not configured.")
-    import httpx
-
-    base_url = (settings.GROQ_BASE_URL or "https://api.groq.com/openai/v1").rstrip("/")
-    model = (settings.GROQ_WHISPER_MODEL or "whisper-large-v3-turbo").strip()
-    clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
-    ext = "mp4" if "mp4" in clean_mime else "wav" if "wav" in clean_mime else "webm"
-
-    whisper_prompt = (
-        "milk, haalu, doodh, paal, paalu, curd, mosaru, dahi, thayir, perugu, "
-        "honey, jenu tuppa, shahad, tene, rice, akki, chawal, sugar, sakkare, cheeni, "
-        "egg, motte, anda, atta, flour, bread, tomato, onion, coriander, jalebi, samosa, pani puri, masala puri"
-    )
-
-    resp = httpx.post(
-        f"{base_url}/audio/transcriptions",
-        headers={"Authorization": f"Bearer {key}"},
-        files={"file": (f"voice.{ext}", audio_bytes, clean_mime)},
-        data={
-            "model": model,
-            "response_format": "verbose_json",
-            "prompt": whisper_prompt,
-        },
-        timeout=15.0,
-    )
-    resp.raise_for_status()
-    data = resp.json()
-    raw_text = re.sub(r"[.,!?।॥\s]+$", "", (data.get("text") or "").strip())
-    if not raw_text:
-        raise GeminiUnavailableError("Groq Whisper returned an empty transcription.")
-    detected_lang = (data.get("language") or "Auto").strip().title()
-    return {
-        "transcript": raw_text,
-        "canonical_query": raw_text.lower(),
-        "detected_language": detected_lang,
-        "ai_source": f"groq/{model}",
-    }
-
-
 def _invoke_gemini_json(
     prompt: str,
     system_instruction: str,
@@ -339,109 +296,80 @@ def _invoke_gemini_json(
 # 1. Multilingual Semantic Catalog Search (GET /search & /shops/nearby)
 # ---------------------------------------------------------------------------
 
-VOICE_TRANSCRIBE_SYSTEM_INSTRUCTION = (
-    "You are LocalPulse's automatic multilingual speech-to-search engine for neighborhood shops. "
-    "Listen to the audio carefully. Auto-detect ANY spoken language worldwide "
-    "(English, Kannada, Hindi, Telugu, Tamil, Malayalam, Bengali, Marathi, Gujarati, Spanish, French, Arabic, "
-    "or code-mixed Kanglish/Hinglish/Tanglish). "
-    "Return JSON with: "
-    "`transcript` (what the speaker said), "
-    "`canonical_query` (strictly 1-3 lowercase English product words for searching local shop inventory, e.g. 'milk', 'curd', 'tomato', 'samosa', 'notebook'), "
-    "and `detected_language` (the detected language name). "
-    "Strip trailing punctuation from both transcript and canonical_query."
-)
+SARVAM_KEYTERMS = [
+    "haalu",
+    "mosaru",
+    "jenu tuppa",
+    "akki",
+    "sakkare",
+    "jalebi",
+    "samosa",
+    "doodh",
+    "dahi",
+    "curd",
+    "honey",
+    "milk",
+]
 
 
 def transcribe_audio_query(audio_bytes: bytes, mime_type: str = "audio/webm") -> dict:
-    """Transcribe spoken audio in ANY language: try Groq Whisper first, fall back to Gemini."""
+    """Translate spoken audio in any of 22 Indian languages + English using Sarvam AI saaras:v4."""
     if not audio_bytes:
         raise GeminiUnavailableError("Empty audio recording received.")
-    if (settings.GROQ_API_KEY or "").strip():
-        try:
-            return _transcribe_with_groq_whisper(audio_bytes, mime_type)
-        except Exception as exc:
-            logger.warning("Groq Whisper failed, falling back to Gemini audio: %s", exc)
-    client = _get_client()
-    timeout_s = max(10.0, float(settings.LLM_TIMEOUT_SECONDS))
-    clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
 
-    from google.genai import types
-
-    primary_model = settings.GEMINI_PARSER_MODEL or "gemini-2.5-flash-lite"
-    model_candidates = list(
-        dict.fromkeys(["gemini-2.5-flash-lite", "gemini-2.5-flash", primary_model])
-    )
-
-    last_exc: Optional[Exception] = None
-    res = None
-    used_model = primary_model
-
-    for idx, candidate_model in enumerate(model_candidates):
-        def _call(m=candidate_model):
-            cfg_kwargs = {
-                "system_instruction": VOICE_TRANSCRIBE_SYSTEM_INSTRUCTION,
-                "response_mime_type": "application/json",
-                "response_schema": VoiceTranscriptSchema,
-            }
-            if "2.5-flash" in m and "lite" not in m:
-                cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
-            return client.models.generate_content(
-                model=m,
-                contents=[
-                    types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime),
-                    "Transcribe this voice search query and map it to a 1-3 word English canonical product term.",
-                ],
-                config=types.GenerateContentConfig(**cfg_kwargs),
-            )
-
-        try:
-            res = _executor.submit(_call).result(timeout=timeout_s)
-            used_model = candidate_model
-            break
-        except FuturesTimeoutError as exc:
-            last_exc = exc
-            logger.warning(
-                "Gemini voice transcription timeout on %s (attempt %d/%d)",
-                candidate_model,
-                idx + 1,
-                len(model_candidates),
-            )
-            time.sleep(0.5)
-        except Exception as exc:
-            last_exc = exc
-            err_text = str(exc)
-            logger.warning(
-                "Gemini voice transcription error on %s (%s): %s",
-                candidate_model,
-                type(exc).__name__,
-                err_text,
-            )
-            if "503" in err_text or "UNAVAILABLE" in err_text or "429" in err_text or "high demand" in err_text.lower():
-                time.sleep(0.6)
-                continue
-            break
-
-    if res is None:
-        logger.error("Gemini voice transcription failed across all fallback models: %s", last_exc)
+    api_key = (settings.SARVAM_API_KEY or "").strip()
+    if not api_key:
         raise GeminiUnavailableError(
-            "Voice service is momentarily busy due to high demand. Please try again in a second."
-        ) from last_exc
+            "SARVAM_API_KEY is not configured. Set SARVAM_API_KEY in backend/.env or Render environment variables."
+        )
 
-    text_out = getattr(res, "text", None) or ""
-    if not text_out:
-        raise GeminiUnavailableError("Gemini returned an empty transcription.")
+    import httpx
+
+    stt_url = (settings.SARVAM_STT_URL or "https://api.sarvam.ai/speech-to-text").strip()
+    clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
+    ext = "wav" if "wav" in clean_mime else "mp4" if "mp4" in clean_mime else "webm"
 
     try:
-        parsed = VoiceTranscriptSchema.model_validate_json(text_out)
+        resp = httpx.post(
+            stt_url,
+            headers={"api-subscription-key": api_key},
+            files={"file": (f"voice.{ext}", audio_bytes, clean_mime)},
+            data={
+                "model": "saaras:v4",
+                "mode": "translate",
+                "keyterms": json.dumps(SARVAM_KEYTERMS),
+            },
+            timeout=20.0,
+        )
     except Exception as exc:
-        logger.error("Gemini voice JSON validation failed: %s | raw=%s", exc, text_out[:300])
-        raise GeminiUnavailableError(f"Invalid voice transcription JSON: {exc}") from exc
+        logger.error("Sarvam AI STT connection error (%s): %s", type(exc).__name__, exc)
+        raise GeminiUnavailableError(f"Sarvam AI STT request failed: {exc}") from exc
 
+    if resp.status_code >= 400:
+        detail = resp.text[:300]
+        try:
+            err_json = resp.json()
+            detail = (
+                err_json.get("error", {}).get("message")
+                if isinstance(err_json.get("error"), dict)
+                else err_json.get("detail") or err_json.get("message") or detail
+            )
+        except Exception:
+            pass
+        logger.error("Sarvam AI STT HTTP %s: %s", resp.status_code, detail)
+        raise GeminiUnavailableError(f"Sarvam AI STT error ({resp.status_code}): {detail}")
+
+    data = resp.json()
+    raw_text = re.sub(r"[.,!?।॥\s]+$", "", (data.get("transcript") or "").strip())
+    if not raw_text:
+        raise GeminiUnavailableError("Sarvam AI returned an empty transcript. Please speak clearly and try again.")
+
+    detected_lang = (data.get("language_code") or "auto").strip()
     return {
-        "transcript": re.sub(r"[.,!?।॥\s]+$", "", parsed.transcript.strip()),
-        "canonical_query": re.sub(r"[.,!?।॥\s]+$", "", parsed.canonical_query.strip().lower()),
-        "detected_language": parsed.detected_language.strip(),
-        "ai_source": used_model,
+        "transcript": raw_text,
+        "canonical_query": raw_text.lower(),
+        "detected_language": detected_lang,
+        "ai_source": "sarvam/saaras:v4",
     }
 
 SEARCH_SYSTEM_INSTRUCTION = (

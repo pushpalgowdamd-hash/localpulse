@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7
     CORS_ORIGINS: str = "http://localhost:3000"
 
+    # Sarvam AI speech-to-text (saaras:v4 in translate mode)
+    SARVAM_API_KEY: str = ""
+    SARVAM_STT_URL: str = "https://api.sarvam.ai/speech-to-text"
+
     # Groq fast free-tier AI engine (primary when GROQ_API_KEY is set)
     GROQ_API_KEY: str = ""
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"

@@ -82,22 +82,34 @@ export default function DiscoverPage() {
   const [detectedVoiceLang, setDetectedVoiceLang] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
-  const startMediaRecorderFallback = async () => {
+  const toggleVoiceSearch = async () => {
+    setVoiceError(null);
+    setDetectedVoiceLang(null);
+
+    if (isListening) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      setIsListening(false);
+      return;
+    }
+
     if (
       typeof navigator === "undefined" ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      setVoiceError("Voice search is not supported in this browser.");
+      setVoiceError("Audio recording is not supported in this browser.");
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const preferredMime = MediaRecorder.isTypeSupported("audio/webm")
+      const preferredMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/webm")
         ? "audio/webm"
         : MediaRecorder.isTypeSupported("audio/mp4")
         ? "audio/mp4"
@@ -116,7 +128,7 @@ export default function DiscoverPage() {
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop());
         const mime = recorder.mimeType || "audio/webm";
-        const ext = mime.includes("mp4") ? "mp4" : "webm";
+        const ext = mime.includes("wav") ? "wav" : mime.includes("mp4") ? "mp4" : "webm";
         const blob = new Blob(audioChunksRef.current, { type: mime });
         audioChunksRef.current = [];
         if (blob.size < 200) {
@@ -126,13 +138,13 @@ export default function DiscoverPage() {
         setIsTranscribing(true);
         try {
           const result = await api.transcribeVoice(blob, `voice.${ext}`);
-          // Keep the original spoken phrase in the search box so the user sees what they said
-          const originalSpoken = (result.transcript || result.canonical_query || "").trim();
-          if (originalSpoken) {
-            setSearchInput(originalSpoken);
-            setDebouncedQuery(originalSpoken);
+          const englishText = (result.transcript || result.canonical_query || "").trim();
+          if (englishText) {
+            // Put English transcript directly into search bar to trigger instant <1ms search
+            setSearchInput(englishText);
+            setDebouncedQuery(englishText);
             if (result.detected_language) {
-              setDetectedVoiceLang(result.detected_language);
+              setDetectedVoiceLang(`${result.detected_language} → ${englishText}`);
             }
           }
         } catch (err) {
@@ -151,26 +163,6 @@ export default function DiscoverPage() {
       setIsListening(false);
       setVoiceError("Microphone permission denied. Allow mic access to use voice search.");
     }
-  };
-
-  const toggleVoiceSearch = async () => {
-    setVoiceError(null);
-    setDetectedVoiceLang(null);
-
-    if (isListening) {
-      if (recognitionRef.current) {
-        recognitionRef.current.stop();
-        recognitionRef.current = null;
-      }
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
-        mediaRecorderRef.current.stop();
-      }
-      setIsListening(false);
-      return;
-    }
-
-    // Record raw audio via MediaRecorder -> Groq whisper-large-v3-turbo (auto-detects 99+ languages) -> Gemini fallback
-    await startMediaRecorderFallback();
   };
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedShopId, setSelectedShopId] = useState<string | null>(null);

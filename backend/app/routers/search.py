@@ -11,7 +11,7 @@ router = APIRouter(tags=["search"])
 
 @router.post("/search/voice")
 async def voice_search_transcribe(file: UploadFile = File(...)):
-    """Transcribe spoken audio in ANY language automatically via Gemini multimodal."""
+    """Translate spoken audio in any Indian language + English via Sarvam AI saaras:v4."""
     audio_bytes = await file.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Audio file is empty.")
