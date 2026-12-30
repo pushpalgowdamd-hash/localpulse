@@ -47,6 +47,9 @@ async def lifespan(app: FastAPI):
         ).first()
         if not postgis:
             raise RuntimeError("PostGIS extension is not enabled on the Supabase database.")
+        conn.execute(text("ALTER TABLE shops ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE;"))
+        conn.execute(text("ALTER TABLE shops ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;"))
+        conn.commit()
 
     if not scheduler.running:
         scheduler.add_job(

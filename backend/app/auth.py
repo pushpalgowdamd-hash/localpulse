@@ -91,6 +91,11 @@ def require_vendor(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="No shop linked to this vendor account.",
         )
+    if bool(getattr(shop, "is_suspended", False)) or not bool(getattr(shop, "is_active", True)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This shop has been permanently suspended by Admin.",
+        )
     return user, shop
 
 

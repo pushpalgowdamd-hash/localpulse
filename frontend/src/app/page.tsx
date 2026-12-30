@@ -15,6 +15,7 @@ import {
   Clock,
   Cookie,
   Crosshair,
+  Loader2,
   MapPin,
   MessageCircle,
   Mic,
@@ -166,12 +167,34 @@ export default function DiscoverPage() {
   };
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
+  const [searchSubmitCount, setSearchSubmitCount] = useState(0);
+  const [isManualSearching, setIsManualSearching] = useState(false);
   const carouselRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(searchInput.trim()), 260);
-    return () => clearTimeout(t);
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    debounceTimerRef.current = setTimeout(() => {
+      setDebouncedQuery(searchInput.trim());
+    }, 260);
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    };
   }, [searchInput]);
+
+  const handleCheckStockSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    const latestValue = (searchInputRef.current?.value ?? searchInput).trim();
+    setSearchInput(latestValue);
+    setDebouncedQuery(latestValue);
+    setIsManualSearching(true);
+    setSearchSubmitCount((c) => c + 1);
+  };
 
   const queryLat = location.lat ?? FALLBACK_QUERY_LAT;
   const queryLng = location.lng ?? FALLBACK_QUERY_LNG;
@@ -210,21 +233,29 @@ export default function DiscoverPage() {
     return undefined;
   };
 
-  const { data, isLoading, isFetching, error, refetch } = useQuery({
+  const { data, isLoading, isFetching, error, refetch } = useQuery<{
+    shops: ShopSummary[];
+    matchedRadiusKm: string | null;
+    searchSource: string | null;
+    canonicalQuery: string | null;
+  }>({
     queryKey: [
       "nearby-shops",
       queryLat.toFixed(4),
       queryLng.toFixed(4),
       debouncedQuery,
       selectedCategory,
+      searchSubmitCount,
     ],
     placeholderData: (prev) => prev ?? readCachedNearby(),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15_000);
+      const onParentAbort = () => controller.abort();
+      signal.addEventListener("abort", onParentAbort);
+      const timeoutId = setTimeout(() => controller.abort("timeout"), 15_000);
       try {
-        const result = await Promise.race([
-          api.getNearbyShopsWithMeta({
+        const result = await api.getNearbyShopsWithMeta(
+          {
             lat: queryLat,
             lng: queryLng,
             radius_km: 1,
@@ -235,13 +266,9 @@ export default function DiscoverPage() {
                 ? undefined
                 : selectedCategory,
             offers_only: selectedCategory === "Offers",
-          }),
-          new Promise<never>((_, reject) => {
-            controller.signal.addEventListener("abort", () => {
-              reject(new Error("Live server is still waking up. Tap Retry to try again."));
-            });
-          }),
-        ]);
+          },
+          controller.signal
+        );
         if (
           typeof window !== "undefined" &&
           !debouncedQuery &&
@@ -258,8 +285,15 @@ export default function DiscoverPage() {
           }
         }
         return result;
+      } catch (err) {
+        if (controller.signal.reason === "timeout") {
+          throw new Error("Live server is still waking up. Tap Retry to try again.");
+        }
+        throw err;
       } finally {
         clearTimeout(timeoutId);
+        signal.removeEventListener("abort", onParentAbort);
+        setIsManualSearching(false);
       }
     },
     staleTime: 2 * 60 * 1000,
@@ -378,10 +412,7 @@ export default function DiscoverPage() {
 
               {/* Search Bar */}
               <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setDebouncedQuery(searchInput.trim());
-                }}
+                onSubmit={handleCheckStockSubmit}
                 className="flex flex-col sm:flex-row gap-2.5 max-w-xl"
               >
                 <div className="relative flex-1">
@@ -390,6 +421,7 @@ export default function DiscoverPage() {
                     strokeWidth={2.2}
                   />
                   <input
+                    ref={searchInputRef}
                     type="text"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
@@ -447,9 +479,17 @@ export default function DiscoverPage() {
 
                 <button
                   type="submit"
-                  className="h-[50px] px-6 rounded-xl bg-emerald-600 text-white text-[14px] font-semibold shadow-sm hover:bg-emerald-700 transition-colors whitespace-nowrap"
+                  disabled={isManualSearching && isFetching}
+                  className="h-[50px] px-6 rounded-xl bg-emerald-600 text-white text-[14px] font-semibold shadow-sm hover:bg-emerald-700 disabled:opacity-75 disabled:cursor-wait transition-colors whitespace-nowrap inline-flex items-center justify-center gap-2"
                 >
-                  Check stock
+                  {isManualSearching && isFetching ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2.4} />
+                      <span>Checking...</span>
+                    </>
+                  ) : (
+                    "Check stock"
+                  )}
                 </button>
               </form>
 

@@ -63,6 +63,8 @@ def get_admin_overview(
                 reliability_score=round(float(shop.reliability_score), 1),
                 profile_views=int(shop.profile_views),
                 is_verified=bool(shop.is_verified),
+                is_active=bool(getattr(shop, "is_active", True)),
+                is_suspended=bool(getattr(shop, "is_suspended", False)),
                 photo_url=photos[0] if photos else None,
                 photo_urls=photos,
                 distance_km=None,
@@ -90,7 +92,10 @@ def get_admin_overview(
     ]
 
     pending_reports = sum(1 for r in reports if r.status == "PENDING")
-    verified_shops = sum(1 for s in shops if s.is_verified)
+    verified_shops = sum(
+        1 for s in shops if s.is_verified and not bool(getattr(s, "is_suspended", False))
+    )
+    suspended_shops = sum(1 for s in shops if bool(getattr(s, "is_suspended", False)))
 
     return AdminOverviewResponse(
         shops=shop_summaries,
@@ -98,6 +103,7 @@ def get_admin_overview(
         stats={
             "total_shops": len(shops),
             "verified_shops": verified_shops,
+            "suspended_shops": suspended_shops,
             "pending_reports": pending_reports,
             "total_products": total_products,
         },
@@ -120,6 +126,10 @@ def verify_shop(
     else:
         shop.is_verified = not bool(shop.is_verified)
 
+    if shop.is_verified:
+        shop.is_active = True
+        shop.is_suspended = False
+
     db.commit()
     invalidate_nearby_cache()
     db.refresh(shop)
@@ -127,6 +137,33 @@ def verify_shop(
         "id": shop.id,
         "name": shop.name,
         "is_verified": bool(shop.is_verified),
+        "is_active": bool(shop.is_active),
+        "is_suspended": bool(shop.is_suspended),
+    }
+
+
+@router.post("/shops/{shop_id}/suspend")
+def suspend_shop(
+    shop_id: str,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    shop = db.query(Shop).filter(Shop.id == shop_id).first()
+    if not shop:
+        raise HTTPException(status_code=404, detail="Shop not found")
+
+    shop.is_suspended = True
+    shop.is_active = False
+    shop.is_verified = False
+    db.commit()
+    invalidate_nearby_cache()
+    db.refresh(shop)
+    return {
+        "id": shop.id,
+        "name": shop.name,
+        "is_verified": False,
+        "is_active": False,
+        "is_suspended": True,
     }
 
 
@@ -186,6 +223,7 @@ def resolve_stock_report(
     db.flush()
     new_score, _, _ = evaluate_shop_reliability(db, report.shop_id)
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(report)
 
     return StockReportOut(

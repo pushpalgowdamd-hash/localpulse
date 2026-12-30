@@ -202,15 +202,18 @@ export const api = {
     return request<ShopSummary[]>(`/shops/nearby?${sp.toString()}`);
   },
 
-  async getNearbyShopsWithMeta(params: {
-    lat: number;
-    lng: number;
-    radius_km?: number;
-    auto_expand?: boolean;
-    q?: string;
-    category?: string;
-    offers_only?: boolean;
-  }): Promise<{
+  async getNearbyShopsWithMeta(
+    params: {
+      lat: number;
+      lng: number;
+      radius_km?: number;
+      auto_expand?: boolean;
+      q?: string;
+      category?: string;
+      offers_only?: boolean;
+    },
+    signal?: AbortSignal
+  ): Promise<{
     shops: ShopSummary[];
     matchedRadiusKm: string | null;
     canonicalQuery: string | null;
@@ -233,6 +236,7 @@ export const api = {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       cache: "no-store",
+      signal,
     });
     if (!res.ok) {
       let detail = `Request failed (${res.status}) [${apiBase}/shops/nearby]`;
@@ -343,13 +347,28 @@ export const api = {
   },
 
   toggleShopVerify(shopId: string, isVerified?: boolean) {
-    return request<{ id: string; name: string; is_verified: boolean }>(
-      `/admin/shops/${shopId}/verify`,
-      {
-        method: "PATCH",
-        body: isVerified !== undefined ? JSON.stringify({ is_verified: isVerified }) : undefined,
-      }
-    );
+    return request<{
+      id: string;
+      name: string;
+      is_verified: boolean;
+      is_active?: boolean;
+      is_suspended?: boolean;
+    }>(`/admin/shops/${shopId}/verify`, {
+      method: "PATCH",
+      body: isVerified !== undefined ? JSON.stringify({ is_verified: isVerified }) : undefined,
+    });
+  },
+
+  suspendShop(shopId: string) {
+    return request<{
+      id: string;
+      name: string;
+      is_verified: boolean;
+      is_active: boolean;
+      is_suspended: boolean;
+    }>(`/admin/shops/${shopId}/suspend`, {
+      method: "POST",
+    });
   },
 
   adminUpdateShopWhatsapp(shopId: string, whatsapp_number: string) {

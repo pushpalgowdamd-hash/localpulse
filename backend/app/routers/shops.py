@@ -113,7 +113,9 @@ def _query_postgis_within(db: Session, lat: float, lng: float, radius_km: float)
                      2
                    )::float AS distance_km
             FROM shops
-            WHERE ST_DWithin(
+            WHERE is_suspended = FALSE
+              AND is_active = TRUE
+              AND ST_DWithin(
                 location,
                 ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography,
                 :radius_m
@@ -179,6 +181,8 @@ def get_nearby_shops(
                              2
                            )::float AS distance_km
                     FROM shops
+                    WHERE is_suspended = FALSE
+                      AND is_active = TRUE
                     ORDER BY location <-> ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
                     LIMIT 20;
                     """
@@ -210,7 +214,11 @@ def get_nearby_shops(
     shops = (
         db.query(Shop)
         .options(joinedload(Shop.products))
-        .filter(Shop.id.in_(list(distance_by_id.keys())))
+        .filter(
+            Shop.id.in_(list(distance_by_id.keys())),
+            Shop.is_suspended.is_(False),
+            Shop.is_active.is_(True),
+        )
         .all()
     )
 
@@ -568,6 +576,11 @@ def get_shop_detail(shop_id: str, db: Session = Depends(get_db)):
     )
     if not shop:
         raise HTTPException(status_code=404, detail="Shop not found")
+    if bool(getattr(shop, "is_suspended", False)) or not bool(getattr(shop, "is_active", True)):
+        raise HTTPException(
+            status_code=403,
+            detail="This shop has been permanently suspended by Admin.",
+        )
 
     shop.profile_views = int(shop.profile_views) + 1
     db.commit()

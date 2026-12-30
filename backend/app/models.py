@@ -62,6 +62,8 @@ class Shop(Base):
     reliability_score = Column(Float, nullable=False, default=85.0)
     profile_views = Column(Integer, nullable=False, default=0)
     is_verified = Column(Boolean, nullable=False, default=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    is_suspended = Column(Boolean, nullable=False, default=False)
     photo_url = Column(Text, nullable=True)
     photo_urls = Column(JSONB, nullable=True, default=list)
     created_at = Column(DateTime(timezone=True), nullable=False, default=utcnow)

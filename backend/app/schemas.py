@@ -89,6 +89,8 @@ class ShopSummaryOut(BaseModel):
     reliability_score: float
     profile_views: int
     is_verified: bool
+    is_active: bool = True
+    is_suspended: bool = False
     photo_url: Optional[str] = None
     photo_urls: list[str] = []
     distance_km: Optional[float] = None
@@ -114,6 +116,8 @@ class ShopDetailOut(BaseModel):
     reliability_score: float
     profile_views: int
     is_verified: bool
+    is_active: bool = True
+    is_suspended: bool = False
     photo_url: Optional[str] = None
     photo_urls: list[str] = []
     created_at: datetime

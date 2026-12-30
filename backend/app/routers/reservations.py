@@ -35,6 +35,11 @@ def create_whatsapp_reservation(
     shop = db.query(Shop).filter(Shop.id == payload.shop_id).first()
     if not shop:
         raise HTTPException(status_code=404, detail="Shop not found")
+    if bool(getattr(shop, "is_suspended", False)) or not bool(getattr(shop, "is_active", True)):
+        raise HTTPException(
+            status_code=403,
+            detail="This shop has been permanently suspended by Admin.",
+        )
 
     if product.shop_id != shop.id:
         raise HTTPException(status_code=400, detail="Product does not belong to specified shop")

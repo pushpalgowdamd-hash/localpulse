@@ -65,6 +65,8 @@ export interface ShopSummary {
   reliability_score: number;
   profile_views: number;
   is_verified: boolean;
+  is_active?: boolean;
+  is_suspended?: boolean;
   photo_url?: string | null;
   photo_urls?: string[];
   distance_km: number | null;
@@ -88,6 +90,8 @@ export interface ShopDetail {
   reliability_score: number;
   profile_views: number;
   is_verified: boolean;
+  is_active?: boolean;
+  is_suspended?: boolean;
   photo_url?: string | null;
   photo_urls?: string[];
   created_at: string;
