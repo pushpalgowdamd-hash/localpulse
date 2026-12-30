@@ -97,6 +97,17 @@ function VendorRegisterContent() {
     }
   };
 
+  const formatRequestError = (err: unknown, fallback: string) => {
+    const raw = (err as Error)?.message || "";
+    if (
+      /failed to fetch|networkerror|load failed/i.test(raw) ||
+      err instanceof TypeError
+    ) {
+      return "Server is waking up—please try again in a few seconds.";
+    }
+    return raw || fallback;
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target.files;
     if (!fileList || fileList.length === 0) return;
@@ -113,7 +124,7 @@ function VendorRegisterContent() {
         ]);
       }
     } catch (err) {
-      setUploadError((err as Error).message || "Photo upload failed.");
+      setUploadError(formatRequestError(err, "Photo upload failed."));
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -140,7 +151,7 @@ function VendorRegisterContent() {
       setSession(res.access_token, res.user);
       router.replace("/vendor");
     } catch (err) {
-      setErrorMsg((err as Error).message || "Could not register shop.");
+      setErrorMsg(formatRequestError(err, "Could not register shop."));
     } finally {
       setIsSubmitting(false);
     }

@@ -18,14 +18,23 @@ MAX_BYTES = 5 * 1024 * 1024  # 5 MB
 
 @router.post("/shop-photo", response_model=PhotoUploadResponse)
 async def upload_shop_photo(file: UploadFile = File(...)):
-    content_type = (file.content_type or "").lower()
+    content_type = (file.content_type or "").lower().strip()
+    if content_type == "image/jpg":
+        content_type = "image/jpeg"
     if content_type not in ALLOWED_TYPES:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Only JPEG, PNG, and WebP images are supported.",
         )
 
-    data = await file.read()
+    try:
+        data = await file.read()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Could not read uploaded image: {exc}",
+        ) from exc
+
     if not data:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -63,13 +72,30 @@ async def upload_shop_photo(file: UploadFile = File(...)):
         "x-upsert": "true",
     }
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        resp = await client.post(upload_url, headers=headers, content=data)
-        if resp.status_code not in (200, 201):
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Supabase Storage upload failed ({resp.status_code}): {resp.text[:200]}",
-            )
+    try:
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            resp = await client.post(upload_url, headers=headers, content=data)
+    except httpx.TimeoutException as exc:
+        raise HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail="Photo upload to Supabase Storage timed out. Please try a smaller image or retry.",
+        ) from exc
+    except httpx.RequestError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Could not connect to Supabase Storage: {exc}",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Unexpected photo upload error: {exc}",
+        ) from exc
+
+    if resp.status_code not in (200, 201):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Supabase Storage upload failed ({resp.status_code}): {resp.text[:200]}",
+        )
 
     public_url = f"{supabase_url}/storage/v1/object/public/{bucket}/{object_name}"
     return PhotoUploadResponse(

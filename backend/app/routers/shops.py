@@ -3,6 +3,7 @@ import threading
 import time
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
 
 from app.auth import create_access_token, get_current_user_optional, require_vendor
@@ -377,77 +378,89 @@ def register_vendor_shop(
             detail="A shop with this name is already registered.",
         )
 
-    if current_user is not None:
-        linked = db.query(Shop).filter(Shop.vendor_id == current_user.id).first()
-        if linked:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Your account already has a registered shop.",
-            )
-        user = current_user
-        if user.role != "admin":
-            user.role = "vendor"
-        if not user.phone:
-            phone_owner = db.query(User).filter(User.phone == clean_phone, User.id != user.id).first()
-            if not phone_owner:
-                user.phone = clean_phone
-        if payload.owner_name.strip():
-            user.name = payload.owner_name.strip()
-    else:
-        existing_user = db.query(User).filter(User.phone == clean_phone).first()
-        if existing_user:
-            if existing_user.role == "vendor":
-                linked = db.query(Shop).filter(Shop.vendor_id == existing_user.id).first()
-                if linked:
-                    raise HTTPException(
-                        status_code=status.HTTP_409_CONFLICT,
-                        detail="This phone number is already linked to a registered shop.",
-                    )
-            user = existing_user
-            user.role = "vendor"
-            user.name = payload.owner_name.strip()
+    try:
+        if current_user is not None:
+            linked = db.query(Shop).filter(Shop.vendor_id == current_user.id).first()
+            if linked:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Your account already has a registered shop.",
+                )
+            user = current_user
+            if user.role != "admin":
+                user.role = "vendor"
+            if not user.phone:
+                phone_owner = db.query(User).filter(User.phone == clean_phone, User.id != user.id).first()
+                if not phone_owner:
+                    user.phone = clean_phone
+            if payload.owner_name.strip():
+                user.name = payload.owner_name.strip()
         else:
-            user = User(
-                name=payload.owner_name.strip(),
-                phone=clean_phone,
-                role="vendor",
-            )
-            db.add(user)
-            db.flush()
+            existing_user = db.query(User).filter(User.phone == clean_phone).first()
+            if existing_user:
+                if existing_user.role == "vendor":
+                    linked = db.query(Shop).filter(Shop.vendor_id == existing_user.id).first()
+                    if linked:
+                        raise HTTPException(
+                            status_code=status.HTTP_409_CONFLICT,
+                            detail="This phone number is already linked to a registered shop.",
+                        )
+                user = existing_user
+                user.role = "vendor"
+                user.name = payload.owner_name.strip()
+            else:
+                user = User(
+                    name=payload.owner_name.strip(),
+                    phone=clean_phone,
+                    role="vendor",
+                )
+                db.add(user)
+                db.flush()
 
-    clean_photos = [u.strip() for u in (payload.photo_urls or []) if isinstance(u, str) and u.strip()][:8]
-    shop = Shop(
-        vendor_id=user.id,
-        name=clean_name,
-        owner_name=payload.owner_name.strip(),
-        category=payload.category.strip(),
-        address=payload.address.strip(),
-        whatsapp_number=clean_wa,
-        latitude=payload.latitude,
-        longitude=payload.longitude,
-        open_hours=payload.open_hours.strip() or "07:00 AM - 09:30 PM",
-        reliability_score=85.0,
-        profile_views=0,
-        is_verified=False,
-        photo_url=clean_photos[0] if clean_photos else None,
-        photo_urls=clean_photos,
-    )
-    db.add(shop)
-    db.flush()
-    db.execute(
-        text(
-            """
-            UPDATE shops
-            SET location = ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)::geography
-            WHERE id = :shop_id;
-            """
-        ),
-        {"lng": payload.longitude, "lat": payload.latitude, "shop_id": shop.id},
-    )
-    db.commit()
-    invalidate_nearby_cache()
-    db.refresh(user)
-    db.refresh(shop)
+        clean_photos = [u.strip() for u in (payload.photo_urls or []) if isinstance(u, str) and u.strip()][:8]
+        shop = Shop(
+            vendor_id=user.id,
+            name=clean_name,
+            owner_name=payload.owner_name.strip(),
+            category=payload.category.strip(),
+            address=payload.address.strip(),
+            whatsapp_number=clean_wa,
+            latitude=payload.latitude,
+            longitude=payload.longitude,
+            open_hours=payload.open_hours.strip() or "07:00 AM - 09:30 PM",
+            reliability_score=85.0,
+            profile_views=0,
+            is_verified=False,
+            photo_url=clean_photos[0] if clean_photos else None,
+            photo_urls=clean_photos,
+        )
+        db.add(shop)
+        # Note: `shops.location` is a PostgreSQL GENERATED ALWAYS column computed from (longitude, latitude).
+        db.commit()
+        invalidate_nearby_cache()
+        db.refresh(user)
+        db.refresh(shop)
+    except HTTPException:
+        db.rollback()
+        raise
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A shop or account with these details already exists.",
+        ) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Database error while registering shop: {exc.__class__.__name__}",
+        ) from exc
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Could not register shop: {exc}",
+        ) from exc
 
     token = create_access_token({"sub": user.id, "role": user.role, "shop_id": shop.id})
     user_out = UserOut(
