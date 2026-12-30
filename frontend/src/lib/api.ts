@@ -210,7 +210,12 @@ export const api = {
     q?: string;
     category?: string;
     offers_only?: boolean;
-  }): Promise<{ shops: ShopSummary[]; matchedRadiusKm: string | null }> {
+  }): Promise<{
+    shops: ShopSummary[];
+    matchedRadiusKm: string | null;
+    canonicalQuery: string | null;
+    searchSource: string | null;
+  }> {
     const sp = new URLSearchParams();
     sp.set("lat", String(params.lat));
     sp.set("lng", String(params.lng));
@@ -240,8 +245,10 @@ export const api = {
       throw new Error(detail);
     }
     const matchedRadiusKm = res.headers.get("X-Matched-Radius-Km");
+    const canonicalQuery = res.headers.get("X-Canonical-Query");
+    const searchSource = res.headers.get("X-Search-Source");
     const shops = (await res.json()) as ShopSummary[];
-    return { shops, matchedRadiusKm };
+    return { shops, matchedRadiusKm, canonicalQuery, searchSource };
   },
 
   registerShop(payload: ShopRegisterPayload) {

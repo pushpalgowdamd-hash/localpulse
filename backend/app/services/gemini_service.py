@@ -257,11 +257,21 @@ def _transcribe_with_groq_whisper(audio_bytes: bytes, mime_type: str = "audio/we
     clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
     ext = "mp4" if "mp4" in clean_mime else "wav" if "wav" in clean_mime else "webm"
 
+    whisper_prompt = (
+        "milk, haalu, doodh, paal, paalu, curd, mosaru, dahi, thayir, perugu, "
+        "honey, jenu tuppa, shahad, tene, rice, akki, chawal, sugar, sakkare, cheeni, "
+        "egg, motte, anda, atta, flour, bread, tomato, onion, coriander, jalebi, samosa, pani puri, masala puri"
+    )
+
     resp = httpx.post(
         f"{base_url}/audio/transcriptions",
         headers={"Authorization": f"Bearer {key}"},
         files={"file": (f"voice.{ext}", audio_bytes, clean_mime)},
-        data={"model": model, "response_format": "verbose_json"},
+        data={
+            "model": model,
+            "response_format": "verbose_json",
+            "prompt": whisper_prompt,
+        },
         timeout=15.0,
     )
     resp.raise_for_status()
@@ -435,17 +445,35 @@ def transcribe_audio_query(audio_bytes: bytes, mime_type: str = "audio/webm") ->
     }
 
 SEARCH_SYSTEM_INSTRUCTION = (
-    "You are LocalPulse's universal multilingual semantic search engine for neighborhood shops. "
-    "Understand ANY language, native script, or Romanized phonetic transliteration worldwide "
-    "(e.g., Kannada haalu/mosaru/musuru, Hindi doodh/dood/dahi, Tamil paal/thayir/பால், "
-    "Telugu paalu/perugu/పాలు, Malayalam paal/thairu, Bengali, Marathi, Gujarati, Spanish leche, "
-    "French lait, Arabic, etc.), as well as typos, slang, partial words, and garbled or spaced-out "
-    "voice-to-text transcriptions (e.g., 'p h l u' or 'phalu' -> paalu -> milk, 'm u s u r u' -> curd). "
-    "Always return the nearest/closest matching products from the provided catalog JSON "
+    "The user may speak or type in ANY language or Romanized phonetic spelling "
+    "(Kannada, Hindi, Tamil, Telugu, Malayalam, Marathi, Bengali, Gujarati, English, Spanish, French, Arabic, etc.) "
+    "or any native script (Kannada, Devanagari, Tamil, Telugu, Malayalam, Bengali, etc.). "
+    "Translate/identify the product they mean and return the matching catalog item(s) as JSON "
     "by copying their exact `id` UUID into `product_id`. "
+    "Also handle typos, slang, partial words, and garbled voice-to-text transcriptions. "
     "Keep `canonical_query` strictly 1-3 lowercase English words (no sentences or reasoning). "
     "Sort highest relevance_score first."
 )
+
+_FAST_SYNONYMS: dict[str, str] = {
+    # Milk
+    "haalu": "milk", "halu": "milk", "doodh": "milk", "dood": "milk", "dud": "milk",
+    "paal": "milk", "paalu": "milk", "palu": "milk", "dudh": "milk",
+    # Curd
+    "mosaru": "curd", "musuru": "curd", "mosru": "curd", "dahi": "curd",
+    "thayir": "curd", "thairu": "curd", "perugu": "curd", "doi": "curd",
+    # Honey
+    "jenu tuppa": "honey", "jenu": "honey", "jenutuppa": "honey",
+    "shahad": "honey", "tene": "honey", "thene": "honey", "then": "honey",
+    # Rice / Sugar / Atta / Eggs
+    "akki": "rice", "chawal": "rice", "arisi": "rice", "biyyam": "rice",
+    "sakkare": "sugar", "cheeni": "sugar", "chini": "sugar", "chakkara": "sugar", "panchadara": "sugar",
+    "hittu": "atta", "godhi": "atta", "gehun": "atta",
+    "motte": "egg", "anda": "egg", "muttai": "egg", "guddu": "egg",
+    # Veggies
+    "eerulli": "onion", "ullipaya": "onion", "pyaz": "onion", "vengayam": "onion",
+    "kothambari": "coriander", "dhania": "coriander", "kothamalli": "coriander",
+}
 
 
 def search_catalog(
@@ -458,21 +486,23 @@ def search_catalog(
     if not raw_q or not prod_list:
         return [], raw_q, settings.GEMINI_PARSER_MODEL
 
-    # Fast-path (<1ms): direct substring match on product names/categories for exact English queries
+    # Fast-path (<1ms): direct catalog + common multilingual synonym lookup
     norm_q = normalize_simple(raw_q)
-    if len(norm_q) >= 3:
+    effective_term = _FAST_SYNONYMS.get(norm_q, norm_q)
+    if len(effective_term) >= 3:
         direct_matches: list[tuple[Product, float]] = []
         for p in prod_list:
             pname = normalize_simple(p.name)
             pcat = normalize_simple(p.category or "")
-            if norm_q in pname:
-                score = 100.0 if pname.startswith(norm_q) else 95.0
+            if effective_term in pname:
+                score = 100.0 if pname.startswith(effective_term) else 95.0
                 direct_matches.append((p, score))
-            elif norm_q in pcat:
+            elif effective_term in pcat:
                 direct_matches.append((p, 85.0))
         if direct_matches:
             direct_matches.sort(key=lambda pair: pair[1], reverse=True)
-            return direct_matches, norm_q, "direct-catalog-match"
+            src = "fast-synonym-match" if effective_term != norm_q else "direct-catalog-match"
+            return direct_matches, effective_term, src
 
     catalog = [
         {

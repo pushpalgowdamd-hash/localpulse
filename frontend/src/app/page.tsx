@@ -126,16 +126,13 @@ export default function DiscoverPage() {
         setIsTranscribing(true);
         try {
           const result = await api.transcribeVoice(blob, `voice.${ext}`);
-          const queryTerm = (result.canonical_query || result.transcript || "").trim();
-          if (queryTerm) {
-            setSearchInput(queryTerm);
-            setDebouncedQuery(queryTerm);
+          // Keep the original spoken phrase in the search box so the user sees what they said
+          const originalSpoken = (result.transcript || result.canonical_query || "").trim();
+          if (originalSpoken) {
+            setSearchInput(originalSpoken);
+            setDebouncedQuery(originalSpoken);
             if (result.detected_language) {
-              setDetectedVoiceLang(
-                result.transcript && result.transcript.toLowerCase() !== queryTerm.toLowerCase()
-                  ? `${result.detected_language} ("${result.transcript}")`
-                  : result.detected_language
-              );
+              setDetectedVoiceLang(result.detected_language);
             }
           }
         } catch (err) {
@@ -172,87 +169,7 @@ export default function DiscoverPage() {
       return;
     }
 
-    // 1. Try instant browser-native Web Speech API first
-    type SpeechRec = {
-      lang: string;
-      interimResults: boolean;
-      maxAlternatives: number;
-      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-      onerror: ((e: { error: string }) => void) | null;
-      onend: (() => void) | null;
-      start: () => void;
-      stop: () => void;
-    };
-    const SpeechRecognitionAPI =
-      typeof window !== "undefined"
-        ? (
-            window as unknown as {
-              SpeechRecognition?: new () => SpeechRec;
-              webkitSpeechRecognition?: new () => SpeechRec;
-            }
-          ).SpeechRecognition ||
-          (
-            window as unknown as {
-              webkitSpeechRecognition?: new () => SpeechRec;
-            }
-          ).webkitSpeechRecognition
-        : undefined;
-
-    if (SpeechRecognitionAPI) {
-      const recognition = new SpeechRecognitionAPI();
-      recognition.lang =
-        typeof navigator !== "undefined" && navigator.language
-          ? navigator.language
-          : "en-IN";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onresult = (event) => {
-        const raw = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
-        const cleaned = raw.replace(/[.,!?।॥\s]+$/g, "").trim();
-        if (cleaned) {
-          setSearchInput(cleaned);
-          setDebouncedQuery(cleaned);
-          setDetectedVoiceLang("Browser Speech");
-        }
-        setIsListening(false);
-        recognitionRef.current = null;
-      };
-
-      recognition.onerror = (event) => {
-        setIsListening(false);
-        recognitionRef.current = null;
-        if (event.error === "not-allowed") {
-          setVoiceError("Microphone permission denied. Allow mic access to use voice search.");
-        } else if (
-          event.error === "network" ||
-          event.error === "service-not-allowed" ||
-          event.error === "language-not-supported"
-        ) {
-          // 2. Fallback to backend Groq Whisper -> Gemini audio transcription
-          void startMediaRecorderFallback();
-        } else if (event.error !== "aborted" && event.error !== "no-speech") {
-          setVoiceError("Could not hear clearly. Please try again.");
-        }
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-        recognitionRef.current = null;
-      };
-
-      recognitionRef.current = recognition;
-      try {
-        setIsListening(true);
-        recognition.start();
-        return;
-      } catch {
-        recognitionRef.current = null;
-        setIsListening(false);
-      }
-    }
-
-    // 2. Backend audio fallback (Groq whisper-large-v3-turbo -> Gemini)
+    // Record raw audio via MediaRecorder -> Groq whisper-large-v3-turbo (auto-detects 99+ languages) -> Gemini fallback
     await startMediaRecorderFallback();
   };
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -544,10 +461,24 @@ export default function DiscoverPage() {
                 </button>
               </form>
 
-              {detectedVoiceLang && !voiceError && (
-                <p className="text-[12px] font-semibold text-emerald-700">
-                  Detected language: {detectedVoiceLang}
-                </p>
+              {((detectedVoiceLang && !voiceError) ||
+                (debouncedQuery &&
+                  data?.canonicalQuery &&
+                  data.canonicalQuery.toLowerCase() !== debouncedQuery.toLowerCase())) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {detectedVoiceLang && !voiceError && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">
+                      Detected: {detectedVoiceLang}
+                    </span>
+                  )}
+                  {debouncedQuery &&
+                    data?.canonicalQuery &&
+                    data.canonicalQuery.toLowerCase() !== debouncedQuery.toLowerCase() && (
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-700">
+                        Matched: {data.canonicalQuery}
+                      </span>
+                    )}
+                </div>
               )}
 
               {voiceError && (
