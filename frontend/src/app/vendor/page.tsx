@@ -49,100 +49,84 @@ function VendorConsoleContent() {
 
   const [waMessage, setWaMessage] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const [lastWebhookReply, setLastWebhookReply] =
     useState<WhatsappWebhookResponse | null>(null);
 
-  const toggleVoiceInput = () => {
+  const toggleVoiceInput = async () => {
     setVoiceError(null);
-    if (isListening && recognitionRef.current) {
-      recognitionRef.current.stop();
+    if (isListening) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
       setIsListening(false);
       return;
     }
 
-    const SpeechRecognitionAPI =
-      typeof window !== "undefined"
-        ? (
-            window as unknown as {
-              SpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                maxAlternatives: number;
-                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-                onerror: ((e: { error: string }) => void) | null;
-                onend: (() => void) | null;
-                start: () => void;
-                stop: () => void;
-              };
-              webkitSpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                maxAlternatives: number;
-                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-                onerror: ((e: { error: string }) => void) | null;
-                onend: (() => void) | null;
-                start: () => void;
-                stop: () => void;
-              };
-            }
-          ).SpeechRecognition ||
-          (
-            window as unknown as {
-              webkitSpeechRecognition?: new () => {
-                lang: string;
-                interimResults: boolean;
-                maxAlternatives: number;
-                onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-                onerror: ((e: { error: string }) => void) | null;
-                onend: (() => void) | null;
-                start: () => void;
-                stop: () => void;
-              };
-            }
-          ).webkitSpeechRecognition
-        : undefined;
-
-    if (!SpeechRecognitionAPI) {
-      setVoiceError("Voice input is not supported in this browser. Try Chrome or Edge.");
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setVoiceError("Audio recording is not supported in this browser.");
       return;
     }
 
-    const recognition = new SpeechRecognitionAPI();
-    recognition.lang = typeof navigator !== "undefined" && navigator.language ? navigator.language : "en-IN";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onresult = (event) => {
-      const raw = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
-      const transcript = raw.replace(/[.,!?।॥\s]+$/g, "").trim();
-      if (transcript) {
-        setWaMessage(transcript);
-      }
-      setIsListening(false);
-    };
-
-    recognition.onerror = (event) => {
-      setIsListening(false);
-      if (event.error === "not-allowed") {
-        setVoiceError("Microphone permission denied. Allow mic access to use voice input.");
-      } else if (event.error !== "aborted") {
-        setVoiceError("Could not hear clearly. Please try again.");
-      }
-    };
-
-    recognition.onend = () => {
-      setIsListening(false);
-    };
-
-    recognitionRef.current = recognition;
     try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferredMime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : MediaRecorder.isTypeSupported("audio/mp4")
+        ? "audio/mp4"
+        : "";
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime })
+        : new MediaRecorder(stream);
+
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const mime = recorder.mimeType || "audio/webm";
+        const ext = mime.includes("wav") ? "wav" : mime.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(audioChunksRef.current, { type: mime });
+        audioChunksRef.current = [];
+        if (blob.size < 200) {
+          setVoiceError("Recording was too short. Please try again.");
+          return;
+        }
+        setIsTranscribing(true);
+        try {
+          const result = await api.transcribeVoice(blob, `vendor-voice.${ext}`);
+          const englishText = (result.transcript || result.canonical_query || "").trim();
+          if (englishText) {
+            setWaMessage(englishText);
+          }
+        } catch (err) {
+          setVoiceError(
+            (err as Error)?.message || "Could not transcribe audio. Please try again."
+          );
+        } finally {
+          setIsTranscribing(false);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
       setIsListening(true);
-      recognition.start();
     } catch {
       setIsListening(false);
-      setVoiceError("Could not start microphone. Please check browser permissions.");
+      setVoiceError("Microphone permission denied. Allow mic access to use voice input.");
     }
   };
 
@@ -640,6 +624,12 @@ function VendorConsoleContent() {
                 );
               })()}
             </form>
+
+            {voiceError && (
+              <p className="text-[12px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5">
+                {voiceError}
+              </p>
+            )}
 
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#0F172A]/55 mr-1">
