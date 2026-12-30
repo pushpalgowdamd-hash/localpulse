@@ -82,24 +82,16 @@ export default function DiscoverPage() {
   const [detectedVoiceLang, setDetectedVoiceLang] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
-  const toggleVoiceSearch = async () => {
-    setVoiceError(null);
-    setDetectedVoiceLang(null);
-
-    if (isListening && mediaRecorderRef.current) {
-      mediaRecorderRef.current.stop();
-      setIsListening(false);
-      return;
-    }
-
+  const startMediaRecorderFallback = async () => {
     if (
       typeof navigator === "undefined" ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      setVoiceError("Audio recording is not supported in this browser.");
+      setVoiceError("Voice search is not supported in this browser.");
       return;
     }
 
@@ -163,6 +155,106 @@ export default function DiscoverPage() {
       setVoiceError("Microphone permission denied. Allow mic access to use voice search.");
     }
   };
+
+  const toggleVoiceSearch = async () => {
+    setVoiceError(null);
+    setDetectedVoiceLang(null);
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+        recognitionRef.current = null;
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      setIsListening(false);
+      return;
+    }
+
+    // 1. Try instant browser-native Web Speech API first
+    type SpeechRec = {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: ((e: { error: string }) => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    };
+    const SpeechRecognitionAPI =
+      typeof window !== "undefined"
+        ? (
+            window as unknown as {
+              SpeechRecognition?: new () => SpeechRec;
+              webkitSpeechRecognition?: new () => SpeechRec;
+            }
+          ).SpeechRecognition ||
+          (
+            window as unknown as {
+              webkitSpeechRecognition?: new () => SpeechRec;
+            }
+          ).webkitSpeechRecognition
+        : undefined;
+
+    if (SpeechRecognitionAPI) {
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang =
+        typeof navigator !== "undefined" && navigator.language
+          ? navigator.language
+          : "en-IN";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onresult = (event) => {
+        const raw = event.results?.[0]?.[0]?.transcript?.trim() ?? "";
+        const cleaned = raw.replace(/[.,!?।॥\s]+$/g, "").trim();
+        if (cleaned) {
+          setSearchInput(cleaned);
+          setDebouncedQuery(cleaned);
+          setDetectedVoiceLang("Browser Speech");
+        }
+        setIsListening(false);
+        recognitionRef.current = null;
+      };
+
+      recognition.onerror = (event) => {
+        setIsListening(false);
+        recognitionRef.current = null;
+        if (event.error === "not-allowed") {
+          setVoiceError("Microphone permission denied. Allow mic access to use voice search.");
+        } else if (
+          event.error === "network" ||
+          event.error === "service-not-allowed" ||
+          event.error === "language-not-supported"
+        ) {
+          // 2. Fallback to backend Groq Whisper -> Gemini audio transcription
+          void startMediaRecorderFallback();
+        } else if (event.error !== "aborted" && event.error !== "no-speech") {
+          setVoiceError("Could not hear clearly. Please try again.");
+        }
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+        recognitionRef.current = null;
+      };
+
+      recognitionRef.current = recognition;
+      try {
+        setIsListening(true);
+        recognition.start();
+        return;
+      } catch {
+        recognitionRef.current = null;
+        setIsListening(false);
+      }
+    }
+
+    // 2. Backend audio fallback (Groq whisper-large-v3-turbo -> Gemini)
+    await startMediaRecorderFallback();
+  };
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
   const carouselRef = useRef<HTMLDivElement | null>(null);
@@ -177,6 +269,38 @@ export default function DiscoverPage() {
 
   const [isSlowLoad, setIsSlowLoad] = useState(false);
 
+  const readCachedNearby = (): {
+    shops: ShopSummary[];
+    matchedRadiusKm: string | null;
+    searchSource: string | null;
+    canonicalQuery: string | null;
+  } | undefined => {
+    if (typeof window === "undefined" || debouncedQuery || selectedCategory !== "All") {
+      return undefined;
+    }
+    try {
+      const raw = window.localStorage.getItem("localpulse_cached_shops_v1");
+      if (!raw) return undefined;
+      const parsed = JSON.parse(raw) as {
+        shops?: ShopSummary[];
+        matchedRadiusKm?: string | null;
+        searchSource?: string | null;
+        canonicalQuery?: string | null;
+      };
+      if (Array.isArray(parsed.shops) && parsed.shops.length > 0) {
+        return {
+          shops: parsed.shops,
+          matchedRadiusKm: parsed.matchedRadiusKm ?? null,
+          searchSource: parsed.searchSource ?? null,
+          canonicalQuery: parsed.canonicalQuery ?? null,
+        };
+      }
+    } catch {
+      // ignore corrupted localStorage cache
+    }
+    return undefined;
+  };
+
   const { data, isLoading, isFetching, error, refetch } = useQuery({
     queryKey: [
       "nearby-shops",
@@ -185,11 +309,12 @@ export default function DiscoverPage() {
       debouncedQuery,
       selectedCategory,
     ],
+    placeholderData: (prev) => prev ?? readCachedNearby(),
     queryFn: async () => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15_000);
       try {
-        return await Promise.race([
+        const result = await Promise.race([
           api.getNearbyShopsWithMeta({
             lat: queryLat,
             lng: queryLng,
@@ -208,11 +333,28 @@ export default function DiscoverPage() {
             });
           }),
         ]);
+        if (
+          typeof window !== "undefined" &&
+          !debouncedQuery &&
+          selectedCategory === "All" &&
+          result.shops.length > 0
+        ) {
+          try {
+            window.localStorage.setItem(
+              "localpulse_cached_shops_v1",
+              JSON.stringify(result)
+            );
+          } catch {
+            // ignore quota errors
+          }
+        }
+        return result;
       } finally {
         clearTimeout(timeoutId);
       }
     },
     staleTime: 2 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: 1,
   });

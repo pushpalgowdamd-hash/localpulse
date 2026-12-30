@@ -11,7 +11,13 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7
     CORS_ORIGINS: str = "http://localhost:3000"
 
-    # Unified Gemini API intelligence layer (zero local ML libraries)
+    # Groq fast free-tier AI engine (primary when GROQ_API_KEY is set)
+    GROQ_API_KEY: str = ""
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+    GROQ_TEXT_MODEL: str = "openai/gpt-oss-20b"
+    GROQ_WHISPER_MODEL: str = "whisper-large-v3-turbo"
+
+    # Unified Gemini API intelligence layer (fallback when Groq unavailable)
     GEMINI_API_KEY: str = ""
     GEMINI_PARSER_MODEL: str = "gemini-3.5-flash-lite"
     LLM_TIMEOUT_SECONDS: float = 15.0

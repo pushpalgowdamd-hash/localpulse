@@ -6,7 +6,7 @@ from app.auth import require_vendor
 from app.database import get_db
 from app.services.gemini_service import evaluate_shop_reliability, normalize_simple
 from app.models import Product, Shop, User
-from app.routers.shops import serialize_product
+from app.routers.shops import invalidate_nearby_cache, serialize_product
 from app.schemas import (
     ConfirmAllResponse,
     ProductCreate,
@@ -41,6 +41,7 @@ def update_product_status(
 
     evaluate_shop_reliability(db, product.shop_id)
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(product)
     return serialize_product(product)
 
@@ -74,6 +75,7 @@ def confirm_all_stock(
     db.flush()
     score, _, _ = evaluate_shop_reliability(db, shop_id, now=now)
     db.commit()
+    invalidate_nearby_cache()
 
     return ConfirmAllResponse(
         shop_id=shop_id,
@@ -125,5 +127,6 @@ def create_product(
     db.flush()
     evaluate_shop_reliability(db, shop_id)
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(product)
     return serialize_product(product)

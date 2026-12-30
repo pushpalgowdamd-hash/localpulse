@@ -13,6 +13,7 @@ export function Providers({ children }: { children: ReactNode }) {
         defaultOptions: {
           queries: {
             staleTime: 2 * 60 * 1000, // 2 minutes — prevents slow skeleton flicker between pages
+            gcTime: 10 * 60 * 1000, // 10 minutes — keep cached inventory in memory across navigation
             refetchOnWindowFocus: false,
             retry: 1,
           },

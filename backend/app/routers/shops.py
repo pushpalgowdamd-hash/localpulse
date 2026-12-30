@@ -1,4 +1,6 @@
 import re
+import threading
+import time
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import text
 from sqlalchemy.orm import Session, joinedload
@@ -28,6 +30,16 @@ from app.services.ttl_service import (
 )
 
 router = APIRouter(prefix="/shops", tags=["shops"])
+
+_NEARBY_CACHE_TTL_S = 25.0
+_nearby_cache_lock = threading.Lock()
+_nearby_cache: dict[tuple, tuple[float, list[ShopSummaryOut], str]] = {}
+
+
+def invalidate_nearby_cache() -> None:
+    """Immediately clear the nearby shops TTL cache after any inventory or shop mutation."""
+    with _nearby_cache_lock:
+        _nearby_cache.clear()
 
 STATUS_PRIORITY = {
     "IN_STOCK": 0,
@@ -124,6 +136,25 @@ def get_nearby_shops(
     offers_only: bool = Query(default=False),
     db: Session = Depends(get_db),
 ):
+    q_key = q.strip()
+    cache_key = None
+    if not q_key:
+        cache_key = (
+            round(lat, 3),
+            round(lng, 3),
+            round(radius_km, 2),
+            bool(auto_expand),
+            (category or "").strip().lower(),
+            bool(offers_only),
+        )
+        now_mono = time.monotonic()
+        with _nearby_cache_lock:
+            cached = _nearby_cache.get(cache_key)
+            if cached and (now_mono - cached[0]) < _NEARBY_CACHE_TTL_S:
+                response.headers["X-Matched-Radius-Km"] = cached[2]
+                response.headers["X-Nearby-Cache"] = "HIT"
+                return cached[1]
+
     matched_radius_label = str(radius_km)
     postgis_rows = _query_postgis_within(db, lat, lng, radius_km)
 
@@ -319,7 +350,14 @@ def get_nearby_shops(
     else:
         results.sort(key=lambda item: item[2])
 
-    return [item[3] for item in results]
+    payload = [item[3] for item in results]
+    if cache_key is not None:
+        with _nearby_cache_lock:
+            if len(_nearby_cache) > 128:
+                _nearby_cache.clear()
+            _nearby_cache[cache_key] = (time.monotonic(), payload, matched_radius_label)
+        response.headers["X-Nearby-Cache"] = "MISS"
+    return payload
 
 
 @router.post("/register", response_model=ShopRegisterResponse, status_code=status.HTTP_201_CREATED)
@@ -407,6 +445,7 @@ def register_vendor_shop(
         {"lng": payload.longitude, "lat": payload.latitude, "shop_id": shop.id},
     )
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(user)
     db.refresh(shop)
 
@@ -477,6 +516,7 @@ def update_vendor_shop_whatsapp(
 
     shop.whatsapp_number = clean_wa
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(shop)
 
     serialized_products = [serialize_product(p) for p in shop.products]

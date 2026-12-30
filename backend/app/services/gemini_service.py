@@ -175,6 +175,109 @@ def _get_client():
     return _client
 
 
+def _invoke_groq_json(
+    prompt: str,
+    system_instruction: str,
+    schema_cls: type[BaseModel],
+):
+    key = (settings.GROQ_API_KEY or "").strip()
+    if not key:
+        raise GeminiUnavailableError("GROQ_API_KEY is not configured.")
+    import httpx
+
+    base_url = (settings.GROQ_BASE_URL or "https://api.groq.com/openai/v1").rstrip("/")
+    model = (settings.GROQ_TEXT_MODEL or "openai/gpt-oss-20b").strip()
+    timeout_s = max(4.0, min(12.0, float(settings.LLM_TIMEOUT_SECONDS)))
+    schema_json = json.dumps(schema_cls.model_json_schema())
+
+    payload = {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    f"{system_instruction}\n"
+                    f"Respond with ONLY valid JSON matching this JSON schema: {schema_json}"
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "response_format": {"type": "json_object"},
+        "temperature": 0,
+    }
+    try:
+        resp = httpx.post(
+            f"{base_url}/chat/completions",
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=timeout_s,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        text_out = (
+            data.get("choices", [{}])[0]
+            .get("message", {})
+            .get("content", "")
+            .strip()
+        )
+        if not text_out:
+            raise GeminiUnavailableError("Groq returned an empty response.")
+        return schema_cls.model_validate_json(text_out), f"groq/{model}"
+    except Exception as exc:
+        logger.warning("Groq JSON error (%s): %s", type(exc).__name__, exc)
+        raise GeminiUnavailableError(f"Groq API error ({type(exc).__name__}): {exc}") from exc
+
+
+def _invoke_ai_json(
+    prompt: str,
+    system_instruction: str,
+    schema_cls: type[BaseModel],
+):
+    """Try Groq (openai/gpt-oss-20b) first for sub-second JSON; fall back to Gemini."""
+    if (settings.GROQ_API_KEY or "").strip():
+        try:
+            return _invoke_groq_json(prompt, system_instruction, schema_cls)
+        except Exception as exc:
+            logger.warning("Groq unavailable, falling back to Gemini: %s", exc)
+    return _invoke_gemini_json(prompt, system_instruction, schema_cls), settings.GEMINI_PARSER_MODEL
+
+
+def _transcribe_with_groq_whisper(audio_bytes: bytes, mime_type: str = "audio/webm") -> dict:
+    """Transcribe spoken audio via Groq whisper-large-v3-turbo (sub-second, multilingual)."""
+    key = (settings.GROQ_API_KEY or "").strip()
+    if not key:
+        raise GeminiUnavailableError("GROQ_API_KEY is not configured.")
+    import httpx
+
+    base_url = (settings.GROQ_BASE_URL or "https://api.groq.com/openai/v1").rstrip("/")
+    model = (settings.GROQ_WHISPER_MODEL or "whisper-large-v3-turbo").strip()
+    clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
+    ext = "mp4" if "mp4" in clean_mime else "wav" if "wav" in clean_mime else "webm"
+
+    resp = httpx.post(
+        f"{base_url}/audio/transcriptions",
+        headers={"Authorization": f"Bearer {key}"},
+        files={"file": (f"voice.{ext}", audio_bytes, clean_mime)},
+        data={"model": model, "response_format": "verbose_json"},
+        timeout=15.0,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    raw_text = re.sub(r"[.,!?।॥\s]+$", "", (data.get("text") or "").strip())
+    if not raw_text:
+        raise GeminiUnavailableError("Groq Whisper returned an empty transcription.")
+    detected_lang = (data.get("language") or "Auto").strip().title()
+    return {
+        "transcript": raw_text,
+        "canonical_query": raw_text.lower(),
+        "detected_language": detected_lang,
+        "ai_source": f"groq/{model}",
+    }
+
+
 def _invoke_gemini_json(
     prompt: str,
     system_instruction: str,
@@ -240,18 +343,23 @@ VOICE_TRANSCRIBE_SYSTEM_INSTRUCTION = (
 
 
 def transcribe_audio_query(audio_bytes: bytes, mime_type: str = "audio/webm") -> dict:
-    """Transcribe spoken audio in ANY language automatically via Gemini multimodal."""
+    """Transcribe spoken audio in ANY language: try Groq Whisper first, fall back to Gemini."""
     if not audio_bytes:
         raise GeminiUnavailableError("Empty audio recording received.")
+    if (settings.GROQ_API_KEY or "").strip():
+        try:
+            return _transcribe_with_groq_whisper(audio_bytes, mime_type)
+        except Exception as exc:
+            logger.warning("Groq Whisper failed, falling back to Gemini audio: %s", exc)
     client = _get_client()
     timeout_s = max(10.0, float(settings.LLM_TIMEOUT_SECONDS))
     clean_mime = (mime_type or "audio/webm").split(";")[0].strip()
 
     from google.genai import types
 
-    primary_model = settings.GEMINI_PARSER_MODEL or "gemini-2.5-flash"
+    primary_model = settings.GEMINI_PARSER_MODEL or "gemini-2.5-flash-lite"
     model_candidates = list(
-        dict.fromkeys([primary_model, "gemini-2.5-flash", "gemini-2.5-flash-lite"])
+        dict.fromkeys(["gemini-2.5-flash-lite", "gemini-2.5-flash", primary_model])
     )
 
     last_exc: Optional[Exception] = None
@@ -260,17 +368,20 @@ def transcribe_audio_query(audio_bytes: bytes, mime_type: str = "audio/webm") ->
 
     for idx, candidate_model in enumerate(model_candidates):
         def _call(m=candidate_model):
+            cfg_kwargs = {
+                "system_instruction": VOICE_TRANSCRIBE_SYSTEM_INSTRUCTION,
+                "response_mime_type": "application/json",
+                "response_schema": VoiceTranscriptSchema,
+            }
+            if "2.5-flash" in m and "lite" not in m:
+                cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
             return client.models.generate_content(
                 model=m,
                 contents=[
                     types.Part.from_bytes(data=audio_bytes, mime_type=clean_mime),
                     "Transcribe this voice search query and map it to a 1-3 word English canonical product term.",
                 ],
-                config=types.GenerateContentConfig(
-                    system_instruction=VOICE_TRANSCRIBE_SYSTEM_INSTRUCTION,
-                    response_mime_type="application/json",
-                    response_schema=VoiceTranscriptSchema,
-                ),
+                config=types.GenerateContentConfig(**cfg_kwargs),
             )
 
         try:
@@ -347,6 +458,22 @@ def search_catalog(
     if not raw_q or not prod_list:
         return [], raw_q, settings.GEMINI_PARSER_MODEL
 
+    # Fast-path (<1ms): direct substring match on product names/categories for exact English queries
+    norm_q = normalize_simple(raw_q)
+    if len(norm_q) >= 3:
+        direct_matches: list[tuple[Product, float]] = []
+        for p in prod_list:
+            pname = normalize_simple(p.name)
+            pcat = normalize_simple(p.category or "")
+            if norm_q in pname:
+                score = 100.0 if pname.startswith(norm_q) else 95.0
+                direct_matches.append((p, score))
+            elif norm_q in pcat:
+                direct_matches.append((p, 85.0))
+        if direct_matches:
+            direct_matches.sort(key=lambda pair: pair[1], reverse=True)
+            return direct_matches, norm_q, "direct-catalog-match"
+
     catalog = [
         {
             "id": str(p.id),
@@ -373,13 +500,13 @@ def search_catalog(
             ]
             matches.sort(key=lambda pair: pair[1], reverse=True)
             clean_canonical = normalize_simple(result.canonical_query)[:180] or raw_q[:180]
-            return matches, clean_canonical, settings.GEMINI_PARSER_MODEL
+            return matches, clean_canonical, ai_source
 
     prompt = (
         f"Customer query: {raw_q}\n"
         f"Nearby shop catalog: {json.dumps(catalog)}"
     )
-    result = _invoke_gemini_json(prompt, SEARCH_SYSTEM_INSTRUCTION, CatalogSearchSchema)
+    result, ai_source = _invoke_ai_json(prompt, SEARCH_SYSTEM_INSTRUCTION, CatalogSearchSchema)
 
     seen_ids: set[str] = set()
     matches: list[tuple[Product, float]] = []
@@ -422,7 +549,7 @@ def search_catalog(
                 _search_cache.clear()
             _search_cache[cache_key] = (now, result)
 
-    return matches, clean_canonical, settings.GEMINI_PARSER_MODEL
+    return matches, clean_canonical, ai_source
 
 
 # ---------------------------------------------------------------------------
@@ -466,7 +593,7 @@ def parse_vendor_update(
         f"Shop inventory: {json.dumps(inventory)}\n"
         f"Vendor message: {raw}"
     )
-    parsed = _invoke_gemini_json(prompt, WHATSAPP_SYSTEM_INSTRUCTION, VendorUpdateSchema)
+    parsed, ai_source = _invoke_ai_json(prompt, WHATSAPP_SYSTEM_INSTRUCTION, VendorUpdateSchema)
 
     # Derive status from quantity if model omitted explicit status
     if parsed.status is None and parsed.quantity is not None:
@@ -478,7 +605,7 @@ def parse_vendor_update(
             parsed.status = "IN_STOCK"
 
     matched = prod_by_id.get(str(parsed.product_id or ""))
-    return matched, parsed, settings.GEMINI_PARSER_MODEL
+    return matched, parsed, ai_source
 
 
 # ---------------------------------------------------------------------------

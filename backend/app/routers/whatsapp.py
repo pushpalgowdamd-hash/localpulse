@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.auth import require_vendor
 from app.database import get_db
 from app.models import Shop, User, WhatsappUpdateLog
-from app.routers.shops import serialize_product
+from app.routers.shops import invalidate_nearby_cache, serialize_product
 from app.schemas import WhatsappLogOut, WhatsappWebhookRequest, WhatsappWebhookResponse
 from app.services.gemini_service import (
     GeminiUnavailableError,
@@ -120,6 +120,7 @@ def whatsapp_stock_webhook(
     )
     db.add(log)
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(matched_product)
 
     return WhatsappWebhookResponse(

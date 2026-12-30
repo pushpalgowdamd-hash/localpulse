@@ -6,7 +6,12 @@ from app.auth import require_admin
 from app.database import get_db
 from app.services.gemini_service import evaluate_shop_reliability
 from app.models import Product, Shop, StockReport, User
-from app.routers.shops import _extract_photo_urls, pick_primary_status, serialize_product
+from app.routers.shops import (
+    _extract_photo_urls,
+    invalidate_nearby_cache,
+    pick_primary_status,
+    serialize_product,
+)
 from app.schemas import (
     AdminOverviewResponse,
     ReportResolveRequest,
@@ -116,6 +121,7 @@ def verify_shop(
         shop.is_verified = not bool(shop.is_verified)
 
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(shop)
     return {
         "id": shop.id,
@@ -142,6 +148,7 @@ def admin_update_shop_whatsapp(
 
     shop.whatsapp_number = clean_wa
     db.commit()
+    invalidate_nearby_cache()
     db.refresh(shop)
     return {
         "id": shop.id,
