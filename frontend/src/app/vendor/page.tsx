@@ -545,7 +545,7 @@ function VendorConsoleContent() {
               </span>
             </div>
             <span className="text-[11px] font-semibold text-[#0F172A]/60">
-              Powered by Gemini 3.5 Flash-Lite
+              Powered by Sarvam AI (Indigenous)
             </span>
           </div>
 
